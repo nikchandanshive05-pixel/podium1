@@ -11,6 +11,7 @@ import app.podiumpodcasts.podium.api.db.AppDatabase
 import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.io.InputStream
 import java.util.Collections
 import java.util.Date
 import java.util.WeakHashMap
@@ -125,13 +126,18 @@ class DatabaseManager {
         }
 
         fun isRestoreFileValid(context: Context, uri: Uri): Boolean {
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                ZipInputStream(input).use { zipInputStream ->
-                    var entry = zipInputStream.nextEntry
-                    while(entry != null) {
-                        if(entry.name == DATABASE_NAME) return true
-                        entry = zipInputStream.nextEntry
-                    }
+            return context.contentResolver.openInputStream(uri)?.use { input ->
+                isRestoreStreamValid(input)
+            } ?: false
+        }
+
+        internal fun isRestoreStreamValid(input: InputStream): Boolean {
+            ZipInputStream(input).use { zipInputStream ->
+                var entry = zipInputStream.nextEntry
+                while(entry != null) {
+                    if(entry.name == DATABASE_NAME) return true
+                    zipInputStream.closeEntry()
+                    entry = zipInputStream.nextEntry
                 }
             }
 
@@ -139,31 +145,35 @@ class DatabaseManager {
         }
 
         fun restoreFromBackup(context: Context, uri: Uri) {
-            val dbDir = getDatabaseFile(context)!!.parent
+            val dbDir = getDatabaseFile(context)!!.parent ?: return
 
             closeOpenDatabases()
 
             context.contentResolver.openInputStream(uri)?.use { inputStream ->
-                listOf("$DATABASE_NAME-wal", "$DATABASE_NAME-shm").forEach { journalName ->
-                    val journalFile = File(dbDir, journalName)
-                    if(journalFile.exists()) journalFile.delete()
-                }
+                restoreFromBackupStream(File(dbDir), inputStream)
+            }
+        }
 
-                ZipInputStream(inputStream).use { zipInputStream ->
-                    var entry = zipInputStream.nextEntry
-                    while(entry != null) {
-                        if(entry.name in DATABASE_BACKUP_FILES) {
-                            val destination = File(dbDir, entry.name)
-                            if(destination.exists()) destination.delete()
+        internal fun restoreFromBackupStream(dbDir: File, inputStream: InputStream) {
+            listOf("$DATABASE_NAME-wal", "$DATABASE_NAME-shm").forEach { journalName ->
+                val journalFile = File(dbDir, journalName)
+                if(journalFile.exists()) journalFile.delete()
+            }
 
-                            destination.outputStream().use { outputStream ->
-                                zipInputStream.copyTo(outputStream)
-                            }
+            ZipInputStream(inputStream).use { zipInputStream ->
+                var entry = zipInputStream.nextEntry
+                while(entry != null) {
+                    if(entry.name in DATABASE_BACKUP_FILES) {
+                        val destination = File(dbDir, entry.name)
+                        if(destination.exists()) destination.delete()
+
+                        destination.outputStream().use { outputStream ->
+                            zipInputStream.copyTo(outputStream)
                         }
-
-                        zipInputStream.closeEntry()
-                        entry = zipInputStream.nextEntry
                     }
+
+                    zipInputStream.closeEntry()
+                    entry = zipInputStream.nextEntry
                 }
             }
         }
