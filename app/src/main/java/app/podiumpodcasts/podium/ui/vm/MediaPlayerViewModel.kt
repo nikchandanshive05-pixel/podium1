@@ -53,7 +53,7 @@ class MediaPlayerViewModel : ViewModel() {
 
     private var mediaController: MediaController? = null
 
-    private val mainHandler = Handler(Looper.getMainLooper())
+    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
     private val mainExecutor = Executor { runnable ->
         if(Looper.myLooper() == Looper.getMainLooper()) {
             runnable.run()
