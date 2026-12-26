@@ -4,7 +4,9 @@ on:
   push:
     branches:
       - main
+      - "fix/**"
   pull_request:
+  workflow_dispatch:
 
 jobs:
   build-and-test:
@@ -24,5 +26,12 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Run Unit Tests and Lint
-        run: ./gradlew testDebugUnitTest lintDebug
+      - name: Run Unit Tests, Lint, and Build Debug APK
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebug
+
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: podium-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
