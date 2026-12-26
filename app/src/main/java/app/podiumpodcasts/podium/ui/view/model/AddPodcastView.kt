@@ -192,7 +192,7 @@ fun AddPodcastView(
                             .clip(RoundedCornerShape(16.dp)),
 
                         model = state.imageUrl,
-                        contentDescription = null,
+                        contentDescription = state.podcast.fetchTitle(),
 
                         onState = { state ->
                             if(state is AsyncImagePainter.State.Success) {

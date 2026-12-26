@@ -24,7 +24,7 @@ class PodcastEpisodeDownloadWork(
     suspend fun doWork(
         episodeId: String
     ): Boolean {
-        val bundle = db.podcastEpisodes().getSync(episodeId)
+        val bundle = db.podcastEpisodes().getSync(episodeId) ?: return false
         val episode = bundle.episode
 
         if(bundle.download == null)
@@ -37,35 +37,43 @@ class PodcastEpisodeDownloadWork(
 
         val file = episode.craftDownloadFile(context)
 
-        val result = withContext(Dispatchers.IO) {
-            httpDownloadClient.download(
-                url = episode.audioUrl,
-                output = file,
-                onProgress = { progress, total ->
-                    if(total == 0L) return@download
+        var succeeded = false
+        try {
+            val result = withContext(Dispatchers.IO) {
+                httpDownloadClient.download(
+                    url = episode.audioUrl,
+                    output = file,
+                    onProgress = { progress, total ->
+                        if(total == 0L) return@download
 
-                    val currentTime = System.currentTimeMillis()
-                    if(currentTime - lastProgressUpdate < progressUpdateDelay) return@download
+                        val currentTime = System.currentTimeMillis()
+                        if(currentTime - lastProgressUpdate < progressUpdateDelay) return@download
 
-                    lastProgressUpdate = currentTime
+                        lastProgressUpdate = currentTime
 
-                    db.podcastEpisodeDownloads()
-                        .setProgress(episodeId, progress, total)
-                }
-            )
-        }
-
-        when(result) {
-            is HttpDownloadClientResult.Success -> {
-                db.podcastEpisodeDownloads()
-                    .registerDownload(episodeId, file.absolutePath)
-                return true
+                        db.podcastEpisodeDownloads()
+                            .setProgress(episodeId, progress, total)
+                    }
+                )
             }
 
-            is HttpDownloadClientResult.Failure -> {
-                db.podcastEpisodeDownloads()
-                    .setState(episodeId, PodcastEpisodeDownloadState.NOT_DOWNLOADED.value)
-                return false
+            when(result) {
+                is HttpDownloadClientResult.Success -> {
+                    db.podcastEpisodeDownloads()
+                        .registerDownload(episodeId, file.absolutePath)
+                    succeeded = true
+                    return true
+                }
+
+                is HttpDownloadClientResult.Failure -> {
+                    db.podcastEpisodeDownloads()
+                        .setState(episodeId, PodcastEpisodeDownloadState.NOT_DOWNLOADED.value)
+                    return false
+                }
+            }
+        } finally {
+            if(!succeeded && file.exists()) {
+                file.delete()
             }
         }
 

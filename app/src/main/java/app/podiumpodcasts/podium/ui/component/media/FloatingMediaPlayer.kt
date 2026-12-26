@@ -44,10 +44,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.podiumpodcasts.podium.R
 import app.podiumpodcasts.podium.ui.component.common.SwitchableDynamicMaterialExpressiveTheme
 import app.podiumpodcasts.podium.ui.dialog.ShimmerAsyncImage
 import app.podiumpodcasts.podium.ui.helper.LocalSettingsRepository
@@ -135,7 +137,8 @@ fun FloatingMediaPlayer(
                                                     .clip(CircleShape),
 
                                                 model = mediaMetadata?.artworkUri,
-                                                contentDescription = null,
+                                                contentDescription = mediaMetadata?.title?.toString()
+                                                    ?: stringResource(R.string.common_cover_image),
 
                                                 contentScale = ContentScale.Crop
                                             )
@@ -154,14 +157,14 @@ fun FloatingMediaPlayer(
                                 AnimatedContent(vm.mediaMetadata) { mediaMetadata ->
                                     Column {
                                         Text(
-                                            text = mediaMetadata?.title.toString(),
+                                            text = mediaMetadata?.title?.toString() ?: "",
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                             style = Typography.titleMediumEmphasized
                                         )
 
                                         Text(
-                                            text = mediaMetadata?.subtitle.toString(),
+                                            text = mediaMetadata?.subtitle?.toString() ?: "",
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                             style = Typography.labelMedium
@@ -197,7 +200,12 @@ fun FloatingMediaPlayer(
                                             true -> Icons.Rounded.Pause
                                             false -> Icons.Rounded.PlayArrow
                                         },
-                                        contentDescription = null
+                                        contentDescription = stringResource(
+                                            when(it) {
+                                                true -> R.string.common_action_pause
+                                                false -> R.string.common_action_play
+                                            }
+                                        )
                                     )
                                 }
                             }

@@ -13,6 +13,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -33,12 +34,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.podiumpodcasts.podium.R
 import app.podiumpodcasts.podium.ui.component.common.PoweredByApplePodcastsBadge
 import app.podiumpodcasts.podium.ui.component.layout.ErrorLayout
+import app.podiumpodcasts.podium.ui.component.layout.InfoLayout
 import app.podiumpodcasts.podium.ui.component.layout.LoadingLayout
 import app.podiumpodcasts.podium.ui.component.media.FloatingMediaPlayerSpacer
 import app.podiumpodcasts.podium.ui.component.media.LocalFloatingMediaPlayerHeight
@@ -66,7 +69,21 @@ fun DiscoverRoute(
         .collectAsState(false)
 
     if(disableApplePodcastsApi.value) {
-        Text("Discover isn't available")
+        Scaffold { inset ->
+            InfoLayout(
+                modifier = Modifier.padding(inset),
+                icon = Icons.Rounded.Explore,
+                title = {
+                    stringResource(R.string.route_discover)
+                },
+                content = {
+                    Text(
+                        text = stringResource(R.string.route_settings_privacy_disable_apple_podcasts_api_description),
+                        textAlign = TextAlign.Center
+                    )
+                }
+            )
+        }
         return
     }
 

@@ -46,6 +46,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.podiumpodcasts.podium.BuildConfig
 import app.podiumpodcasts.podium.GITHUB_LINK
 import app.podiumpodcasts.podium.KOFI_LINK
 import app.podiumpodcasts.podium.R
@@ -349,20 +350,22 @@ fun SettingsRoute(
                 )
             }
 
-            item {
-                Spacer(Modifier.height(32.dp))
-            }
+            if(BuildConfig.DEBUG) {
+                item {
+                    Spacer(Modifier.height(32.dp))
+                }
 
-            item {
-                SettingsListItem(
-                    icon = {
-                        Icon(Icons.Rounded.Work, "Debug")
-                    },
-                    label = "Debug",
-                    onClick = {
-                        onPane(SettingsDebugKey())
-                    }
-                )
+                item {
+                    SettingsListItem(
+                        icon = {
+                            Icon(Icons.Rounded.Work, "Debug")
+                        },
+                        label = "Debug",
+                        onClick = {
+                            onPane(SettingsDebugKey())
+                        }
+                    )
+                }
             }
         }
     }

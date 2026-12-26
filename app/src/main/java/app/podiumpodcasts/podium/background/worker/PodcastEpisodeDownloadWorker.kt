@@ -13,10 +13,13 @@ import androidx.work.WorkerParameters
 import androidx.work.impl.WorkManagerImpl
 import androidx.work.workDataOf
 import app.podiumpodcasts.podium.SettingsRepository
+import app.podiumpodcasts.podium.api.db.model.PodcastEpisodeDownloadState
 import app.podiumpodcasts.podium.background.work.PodcastEpisodeDownloadWork
 import app.podiumpodcasts.podium.manager.DatabaseManager
 import app.podiumpodcasts.podium.ui.route.settings.SettingsRoute
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
@@ -32,10 +35,22 @@ class PodcastEpisodeDownloadWorker(
         DatabaseManager.build(context)
     }
 
+    private suspend fun resetDownloadStateIfDownloading(episodeId: String?) {
+        if(episodeId == null) return
+        withContext(NonCancellable) {
+            val download = db.podcastEpisodeDownloads().getSync(episodeId)
+            if(download?.state == PodcastEpisodeDownloadState.DOWNLOADING.value) {
+                db.podcastEpisodeDownloads()
+                    .setState(episodeId, PodcastEpisodeDownloadState.NOT_DOWNLOADED.value)
+            }
+        }
+    }
+
     override suspend fun doWork(): Result {
+        val episodeId = inputData.getString(KEY_EPISODE_ID)
+
         return try {
-            val episodeId = inputData.getString(KEY_EPISODE_ID)
-                ?: throw NullPointerException()
+            if(episodeId == null) throw NullPointerException()
 
             val worker = PodcastEpisodeDownloadWork(applicationContext, db)
             val result = worker.doWork(episodeId)
@@ -43,10 +58,15 @@ class PodcastEpisodeDownloadWorker(
             if(result) {
                 Result.success()
             } else {
+                resetDownloadStateIfDownloading(episodeId)
                 Result.failure()
             }
+        } catch(e: CancellationException) {
+            resetDownloadStateIfDownloading(episodeId)
+            throw e
         } catch(e: Exception) {
             e.printStackTrace()
+            resetDownloadStateIfDownloading(episodeId)
             Result.failure()
         }
     }

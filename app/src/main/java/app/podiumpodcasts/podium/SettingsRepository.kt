@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import app.podiumpodcasts.podium.utils.CryptoUtils
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -97,8 +98,8 @@ class SettingsRepository(val context: Context) {
             }
 
         suspend fun setUseAlternativeBranding(context: Context, enable: Boolean): Preferences {
-            val default = ComponentName(context.packageName, "${context.packageName}.Default")
-            val alias = ComponentName(context.packageName, "${context.packageName}.Alias")
+            val default = ComponentName(context.packageName, "app.podiumpodcasts.podium.Default")
+            val alias = ComponentName(context.packageName, "app.podiumpodcasts.podium.Alias")
 
             context.packageManager.setComponentEnabledSetting(
                 if(enable) alias else default,
@@ -268,19 +269,19 @@ class SettingsRepository(val context: Context) {
         }
 
         val password: Flow<String> = dataStore.data.map { preferences ->
-            preferences[SettingsKeys.SYNC_PASSWORD] ?: ""
+            CryptoUtils.decrypt(preferences[SettingsKeys.SYNC_PASSWORD] ?: "")
         }
 
         suspend fun setPassword(password: String) = dataStore.edit { preferences ->
-            preferences[SettingsKeys.SYNC_PASSWORD] = password
+            preferences[SettingsKeys.SYNC_PASSWORD] = CryptoUtils.encrypt(password)
         }
 
         val auth: Flow<String> = dataStore.data.map { preferences ->
-            preferences[SettingsKeys.SYNC_AUTH] ?: ""
+            CryptoUtils.decrypt(preferences[SettingsKeys.SYNC_AUTH] ?: "")
         }
 
         suspend fun setAuth(auth: String) = dataStore.edit { preferences ->
-            preferences[SettingsKeys.SYNC_AUTH] = auth
+            preferences[SettingsKeys.SYNC_AUTH] = CryptoUtils.encrypt(auth)
         }
 
         val timestampSubscriptions: Flow<Long> = dataStore.data.map { preferences ->

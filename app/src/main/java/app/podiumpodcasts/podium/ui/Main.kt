@@ -139,10 +139,10 @@ fun Main(
         }
     }
 
-    LaunchedEffect(backStack.last(), listDetailNavigator.scaffoldValue.primary) {
+    LaunchedEffect(backStack.lastOrNull(), listDetailNavigator.scaffoldValue.primary) {
         if(navigationScaffoldLayoutType != NavigationSuiteType.NavigationBar) return@LaunchedEffect
 
-        val entry = backStack.last()
+        val entry = backStack.lastOrNull()
         if(entry is PodiumNavKey) {
             vm.hideFloatingMediaPlayer.value = !entry.showMediaPlayer
 
@@ -168,10 +168,13 @@ fun Main(
         layoutType = navigationScaffoldLayoutType,
         state = navigationScaffoldState,
         onClickItem = {
-            backStack.add(it.navKey)
+            if(backStack.lastOrNull() != it.navKey) {
+                backStack.remove(it.navKey)
+                backStack.add(it.navKey)
+            }
             listDetailBack()
         },
-        currentNavKey = { backStack.last() }
+        currentNavKey = { backStack.lastOrNull() ?: Home }
     ) {
         Scaffold(
             floatingActionButton = {
@@ -366,16 +369,17 @@ private fun ThreePaneScaffoldPaneScope.DetailPane(
                             val displayBundle = remember { mutableStateOf(false) }
                             val episodeId = remember { mutableStateOf<String?>(null) }
 
-                            val bundle = episodeId.value?.let {
-                                vm.fetchEpisode(it)
-                                    .collectAsState(null)
+                            val episodeFlow = remember(episodeId.value) {
+                                episodeId.value?.let { vm.fetchEpisode(it) }
                             }
+                            val bundleState = episodeFlow?.collectAsState(null)
+                            val currentBundle = bundleState?.value
 
-                            LaunchedEffect(contentKey, bundle?.value) {
+                            LaunchedEffect(contentKey, currentBundle) {
                                 if(contentKey is DetailPaneKey.PodcastEpisodeKey)
                                     episodeId.value = contentKey.episodeId
 
-                                displayBundle.value = bundle?.value != null
+                                displayBundle.value = currentBundle != null
                                         && contentKey is DetailPaneKey.PodcastEpisodeKey
                             }
 
@@ -405,17 +409,19 @@ private fun ThreePaneScaffoldPaneScope.DetailPane(
                                         }
                                     )
 
-                                    true -> PodcastEpisodeDetailView(
-                                        bundle = bundle!!.value!!,
-                                        parent = podcast,
-                                        onBack = {
-                                            scope.launch {
-                                                scaffoldNavigator.navigateBack(
-                                                    backNavigationBehavior = BackNavigationBehavior.PopLatest
-                                                )
+                                    true -> currentBundle?.let { resolvedBundle ->
+                                        PodcastEpisodeDetailView(
+                                            bundle = resolvedBundle,
+                                            parent = podcast,
+                                            onBack = {
+                                                scope.launch {
+                                                    scaffoldNavigator.navigateBack(
+                                                        backNavigationBehavior = BackNavigationBehavior.PopLatest
+                                                    )
+                                                }
                                             }
-                                        }
-                                    )
+                                        )
+                                    }
                                 }
                             }
                         }

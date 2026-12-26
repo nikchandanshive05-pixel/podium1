@@ -230,11 +230,15 @@ fun MediaPlayerBottomSheet(
                         Modifier
                             .clip(RoundedCornerShape(16.dp))
                             .clickable {
-                                dismissGracefully {
-                                    onOpenEpisode(
-                                        vm.metadataOrigin!!,
-                                        vm.metadataEpisodeId!!
-                                    )
+                                val origin = vm.metadataOrigin
+                                val episodeId = vm.metadataEpisodeId
+                                if(origin != null && episodeId != null) {
+                                    dismissGracefully {
+                                        onOpenEpisode(
+                                            origin,
+                                            episodeId
+                                        )
+                                    }
                                 }
                             }
                             .padding(16.dp),
@@ -607,7 +611,8 @@ private fun Image(
                             .clip(RoundedCornerShape(16.dp)),
 
                         model = mediaMetadata?.artworkUri,
-                        contentDescription = null,
+                        contentDescription = mediaMetadata?.title?.toString()
+                            ?: stringResource(R.string.common_cover_image),
 
                         contentScale = ContentScale.Crop
                     )

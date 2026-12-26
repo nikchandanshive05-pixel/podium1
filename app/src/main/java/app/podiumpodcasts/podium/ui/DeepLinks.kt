@@ -53,7 +53,7 @@ fun DeepLink.asIntent(
     context: Context
 ): Intent {
     return Intent(context, AppActivity::class.java).apply {
-        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
         putExtra("EXTRA_DEEP_LINK", json.encodeToString(this@asIntent))
     }
 }
@@ -74,6 +74,11 @@ fun DeepLink.asPendingIntent(
 
 fun Intent.extractDeepLink(): DeepLink? {
     return getStringExtra("EXTRA_DEEP_LINK")?.let {
-        json.decodeFromString<DeepLink>(it)
+        try {
+            json.decodeFromString<DeepLink>(it)
+        } catch(e: Exception) {
+            e.printStackTrace()
+            null
+        }
     }
 }

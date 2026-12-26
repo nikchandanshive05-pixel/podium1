@@ -241,7 +241,7 @@ fun PodcastDetailView(
                                 .hazeEffect(),
 
                             model = podcast.imageUrl,
-                            contentDescription = null,
+                            contentDescription = podcast.fetchTitle(),
 
                             contentScale = ContentScale.Crop
                         )
@@ -280,7 +280,7 @@ fun PodcastDetailView(
                                         ),
 
                                     model = podcast.imageUrl,
-                                    contentDescription = null,
+                                    contentDescription = podcast.fetchTitle(),
 
                                     onState = {
                                         // attempt to recalculate image seed color when = 0

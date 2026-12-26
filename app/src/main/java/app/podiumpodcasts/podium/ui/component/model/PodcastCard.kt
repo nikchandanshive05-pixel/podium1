@@ -49,7 +49,7 @@ fun PodcastCard(
                         .clip(RoundedCornerShape(8.dp)),
 
                     model = podcast.imageUrl,
-                    contentDescription = null,
+                    contentDescription = podcast.fetchTitle(),
 
                     contentScale = ContentScale.Crop
                 )

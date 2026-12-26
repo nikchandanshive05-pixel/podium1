@@ -14,8 +14,46 @@
 
 # Uncomment this to preserve the line number information for
 # debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+-keepattributes SourceFile,LineNumberTable
 
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# kotlinx.serialization
+-keepattributes *Annotation*, InnerClasses
+-dontnote kotlinx.serialization.AnnotationsKt
+
+-keepclassmembers class kotlinx.serialization.json.** {
+    *** Companion;
+}
+-keepclasseswithmembers class kotlinx.serialization.json.** {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+
+-keep,includedescriptorclasses class app.podiumpodcasts.podium.**$$serializer { *; }
+-keepclassmembers class app.podiumpodcasts.podium.** {
+    *** Companion;
+}
+-keepclasseswithmembers class app.podiumpodcasts.podium.** {
+    kotlinx.serialization.KSerializer serializer(...);
+}
+
+-keep @kotlinx.serialization.Serializable class * { *; }
+-keep class app.podiumpodcasts.podium.ui.DeepLink { *; }
+-keep class * extends app.podiumpodcasts.podium.ui.DeepLink { *; }
+-keep class app.podiumpodcasts.podium.ui.DetailPaneKey { *; }
+-keep class * extends app.podiumpodcasts.podium.ui.DetailPaneKey { *; }
+
+# xmlutil
+-keep class nl.adaptivity.xmlutil.** { *; }
+-dontwarn nl.adaptivity.xmlutil.**
+
+# rssparser
+-keep class com.prof18.rssparser.** { *; }
+-dontwarn com.prof18.rssparser.**
+
+# ktor
+-keep class io.ktor.** { *; }
+-dontwarn io.ktor.**
+-dontwarn kotlinx.atomicfu.**

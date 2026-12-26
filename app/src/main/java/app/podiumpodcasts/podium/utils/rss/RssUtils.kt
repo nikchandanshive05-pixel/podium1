@@ -4,6 +4,7 @@ import app.podiumpodcasts.podium.api.db.model.PodcastEpisodeModel
 import app.podiumpodcasts.podium.api.db.model.PodcastModel
 import app.podiumpodcasts.podium.ui.parseItunesDuration
 import app.podiumpodcasts.podium.ui.parsePubDate
+import app.podiumpodcasts.podium.utils.sha256
 import com.prof18.rssparser.model.RssChannel
 import com.prof18.rssparser.model.RssItem
 
@@ -33,8 +34,14 @@ fun RssItem.toPodcastEpisode(
     podcast: PodcastModel,
     new: Boolean = false
 ): PodcastEpisodeModel {
+    val audioUrl = audio ?: video ?: ""
+    val episodeIdentifier = guid?.takeIf { it.isNotBlank() }
+        ?: link?.takeIf { it.isNotBlank() }
+        ?: audioUrl.takeIf { it.isNotBlank() }
+        ?: "${title.orEmpty()}\u0000${pubDate.orEmpty()}\u0000$audioUrl".sha256()
+
     return PodcastEpisodeModel(
-        id = "${podcast.origin}:$guid",
+        id = "${podcast.origin}:$episodeIdentifier",
         guid = guid ?: "",
         origin = podcast.origin,
         link = link ?: "",
@@ -46,7 +53,7 @@ fun RssItem.toPodcastEpisode(
         duration = itunesItemData?.duration?.let {
             parseItunesDuration(it)
         } ?: -1,
-        audioUrl = audio ?: video ?: "",
+        audioUrl = audioUrl,
         podcastTitle = podcast.title,
         imageSeedColor = podcast.imageSeedColor,
         new = new

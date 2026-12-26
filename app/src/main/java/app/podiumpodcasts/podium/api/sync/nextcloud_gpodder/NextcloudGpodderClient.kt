@@ -17,16 +17,15 @@ import io.ktor.client.request.header
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
+import java.io.Closeable
 
 class NextcloudGpodderClient(
     val baseUrl: String,
     val username: String = "",
     val password: String = ""
-) : SyncClient {
+) : SyncClient, Closeable {
 
-    val httpClient = HttpClient {
-        followRedirects = true
-
+    val httpClient = sharedHttpClient.config {
         install(DefaultRequest) {
             val appVersion = BuildConfig.VERSION_CODE
 
@@ -38,10 +37,10 @@ class NextcloudGpodderClient(
             header(HttpHeaders.USER_AGENT, "podium/$appVersion ($os; $model; +$github)")
             basicAuth(username, password)
         }
+    }
 
-        install(ContentNegotiation) {
-            json(json = json)
-        }
+    override fun close() {
+        httpClient.close()
     }
 
     val auth = Auth(this)
@@ -61,6 +60,16 @@ class NextcloudGpodderClient(
         return SyncResult.Success(
             result = parseResult()
         )
+    }
+
+    companion object {
+        private val sharedHttpClient = HttpClient {
+            followRedirects = true
+
+            install(ContentNegotiation) {
+                json(json = json)
+            }
+        }
     }
 
 }

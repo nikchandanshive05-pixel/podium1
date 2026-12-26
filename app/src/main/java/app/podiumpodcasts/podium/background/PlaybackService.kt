@@ -33,7 +33,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 
 const val COMMAND_SLEEP_TIMER_SET = "app.podiumpodcasts.podium.COMMAND_SLEEP_TIMER_SET"
@@ -57,6 +56,9 @@ class PlaybackService : MediaLibraryService() {
     private val scope = CoroutineScope(job)
 
     private var mediaSession: MediaLibrarySession? = null
+
+    @OptIn(UnstableApi::class)
+    private var mediaLibrarySessionCallback: MediaLibrarySessionCallback? = null
 
     private var currentSkipEndingValue: Int = 0
 
@@ -94,21 +96,7 @@ class PlaybackService : MediaLibraryService() {
                 }
         )
 
-        val seekBackIncrement = runBlocking {
-            settingsRepository.behavior.playerSeekBackIncrement.first()
-        }
-
-        val seekForwardIncrement = runBlocking {
-            settingsRepository.behavior.playerSeekForwardIncrement.first()
-        }
-
-        val playbackSpeed = runBlocking {
-            settingsRepository.behavior.playerPlaybackSpeed.first()
-        }
-
         val player = ExoPlayer.Builder(this)
-            .setSeekBackIncrementMs(seekBackIncrement)
-            .setSeekForwardIncrementMs(seekForwardIncrement)
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)
@@ -119,15 +107,31 @@ class PlaybackService : MediaLibraryService() {
             .setHandleAudioBecomingNoisy(true)
             .build()
 
-        player.setPlaybackSpeed(playbackSpeed)
+        val callback = MediaLibrarySessionCallback(this)
+        mediaLibrarySessionCallback = callback
 
-        mediaSession = MediaLibrarySession.Builder(this, player, MediaLibrarySessionCallback(this))
+        val session = MediaLibrarySession.Builder(this, player, callback)
             .setMediaButtonPreferences(buildMediaButtons(player))
             .setSessionActivity(
                 DeepLink.OpenMediaPlayer()
                     .asPendingIntent(this, 42)!!
             )
             .build()
+        mediaSession = session
+
+        scope.launch {
+            val seekBackIncrement = settingsRepository.behavior.playerSeekBackIncrement.first()
+            val seekForwardIncrement = settingsRepository.behavior.playerSeekForwardIncrement.first()
+            val playbackSpeed = settingsRepository.behavior.playerPlaybackSpeed.first()
+
+            withContext(Dispatchers.Main) {
+                if(mediaSession == null) return@withContext
+                player.setSeekBackIncrementMs(seekBackIncrement)
+                player.setSeekForwardIncrementMs(seekForwardIncrement)
+                player.setPlaybackSpeed(playbackSpeed)
+                session.setMediaButtonPreferences(buildMediaButtons(player))
+            }
+        }
 
         registerPlayStateListener()
     }
@@ -246,18 +250,22 @@ class PlaybackService : MediaLibraryService() {
     private fun checkSkipEnding() {
         val player = mediaSession?.player ?: return
         if(currentSkipEndingValue == 0) return
+        if(player.duration == C.TIME_UNSET || player.duration <= 0) return
 
         val diff = (player.duration) - (currentSkipEndingValue * 1000L)
 
         if(player.currentPosition < diff) return
-        mediaSession?.player?.seekTo(player.duration)
+        player.seekTo(player.duration)
     }
 
-    private fun getOrigin() = mediaSession?.player?.currentMediaItem?.getOrigin()
+    private fun getOrigin() =
+        mediaSession?.player?.currentMediaItem?.getOrigin()?.takeIf { it.isNotEmpty() }
 
-    private fun getEpisodeId() = mediaSession?.player?.currentMediaItem?.getEpisodeId()
+    private fun getEpisodeId() =
+        mediaSession?.player?.currentMediaItem?.getEpisodeId()?.takeIf { it.isNotEmpty() }
 
-    private fun getAudioUrl() = mediaSession?.player?.currentMediaItem?.getAudioUrl()
+    private fun getAudioUrl() =
+        mediaSession?.player?.currentMediaItem?.getAudioUrl()?.takeIf { it.isNotEmpty() }
 
     private fun registerPlayStateListener() {
         mediaSession?.player?.addListener(object : Player.Listener {
@@ -405,6 +413,7 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    @OptIn(UnstableApi::class)
     override fun onDestroy() {
         updatePlayStateHandler.removeCallbacks(updatePlayStateRunnable)
         skipEndingHandler.removeCallbacks(skipEndingRunnable)
@@ -417,6 +426,11 @@ class PlaybackService : MediaLibraryService() {
             release()
             mediaSession = null
         }
+
+        mediaLibrarySessionCallback?.release()
+        mediaLibrarySessionCallback = null
+        job.cancel()
+
         super.onDestroy()
     }
 }

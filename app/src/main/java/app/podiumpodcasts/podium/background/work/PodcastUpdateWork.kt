@@ -10,7 +10,7 @@ import app.podiumpodcasts.podium.background.notification.NewPodcastEpisodeNotifi
 import app.podiumpodcasts.podium.manager.DownloadManager
 import app.podiumpodcasts.podium.utils.rss.toPodcastEpisode
 import coil3.Bitmap
-import coil3.ImageLoader
+import coil3.SingletonImageLoader
 import coil3.request.ErrorResult
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
@@ -133,7 +133,7 @@ class PodcastUpdateWork(
         if(imageBitmapMap.contains(rssChannel.image!!.url))
             return imageBitmapMap[rssChannel.image!!.url]
 
-        val loader = ImageLoader(context)
+        val loader = SingletonImageLoader.get(context)
 
         val request = ImageRequest.Builder(context)
             .data(rssChannel.image!!.url)

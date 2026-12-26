@@ -10,16 +10,21 @@ import io.ktor.serialization.kotlinx.json.json
 
 class ApplePodcastClient {
 
-    val httpClient = HttpClient {
-        followRedirects = true
-
-        install(ContentNegotiation) {
-            json(json = json)
-        }
-    }
+    val httpClient: HttpClient
+        get() = sharedHttpClient
 
     val lookup = Lookup(this)
     val search = Search(this)
     val topPodcasts = TopPodcasts(this)
+
+    companion object {
+        private val sharedHttpClient = HttpClient {
+            followRedirects = true
+
+            install(ContentNegotiation) {
+                json(json = json)
+            }
+        }
+    }
 
 }

@@ -48,11 +48,12 @@ fun getCountryCode(
         }
     }
 
-    try {
-        return Locale.getDefault().isO3Country.uppercase()
+    return try {
+        val country = Locale.getDefault().country
+        if(country.isNotBlank()) country.uppercase() else "US"
     } catch(e: Exception) {
         e.printStackTrace()
-        return "US"
+        "US"
     }
 }
 
@@ -106,10 +107,14 @@ fun shareFile(
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
 
-    context.startActivity(
-        Intent.createChooser(
-            shareIntent,
-            title
-        )
-    )
+    val chooserIntent = Intent.createChooser(
+        shareIntent,
+        title
+    ).apply {
+        if(context !is android.app.Activity) {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+    }
+
+    context.startActivity(chooserIntent)
 }

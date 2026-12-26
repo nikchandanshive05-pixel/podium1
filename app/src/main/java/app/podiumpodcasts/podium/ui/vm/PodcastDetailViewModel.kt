@@ -28,6 +28,7 @@ import app.podiumpodcasts.podium.ui.view.model.Destinations
 import coil3.Image
 import coil3.asDrawable
 import com.materialkolor.ktx.themeColorOrNull
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -97,8 +98,13 @@ class PodcastDetailViewModel(
 
     fun updatePodcast(context: Context, podcast: PodcastModel) {
         viewModelScope.launch {
-            SingularPodcastUpdateWork(context, db)
-                .doWork(podcast)
+            try {
+                SingularPodcastUpdateWork(context, db)
+                    .doWork(podcast)
+            } catch(e: Exception) {
+                if(e is CancellationException) throw e
+                e.printStackTrace()
+            }
         }
     }
 
@@ -132,23 +138,38 @@ class PodcastDetailViewModel(
 
     fun subscribe() {
         viewModelScope.launch {
-            subscriptionManager.subscribe(podcast.origin)
+            try {
+                subscriptionManager.subscribe(podcast.origin)
+            } catch(e: Exception) {
+                if(e is CancellationException) throw e
+                e.printStackTrace()
+            }
         }
     }
 
     fun unsubscribe() {
         viewModelScope.launch {
-            subscriptionManager.unsubscribe(podcast.origin)
+            try {
+                subscriptionManager.unsubscribe(podcast.origin)
+            } catch(e: Exception) {
+                if(e is CancellationException) throw e
+                e.printStackTrace()
+            }
         }
     }
 
     fun deletePodcast() {
         viewModelScope.launch {
-            if(db.podcastSubscriptions().getSync(podcast.origin) != null) {
-                subscriptionManager.unsubscribe(podcast.origin)
-            }
+            try {
+                if(db.podcastSubscriptions().getSync(podcast.origin) != null) {
+                    subscriptionManager.unsubscribe(podcast.origin)
+                }
 
-            db.podcasts().delete(podcast)
+                db.podcasts().delete(podcast)
+            } catch(e: Exception) {
+                if(e is CancellationException) throw e
+                e.printStackTrace()
+            }
         }
     }
 

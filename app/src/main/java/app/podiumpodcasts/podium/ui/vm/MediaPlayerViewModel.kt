@@ -2,6 +2,8 @@ package app.podiumpodcasts.podium.ui.vm
 
 import android.content.Context
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -33,8 +35,10 @@ import app.podiumpodcasts.podium.utils.getEpisodeId
 import app.podiumpodcasts.podium.utils.getImageSeedColor
 import app.podiumpodcasts.podium.utils.getOrigin
 import app.podiumpodcasts.podium.utils.isDownload
+import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.util.concurrent.Executor
 import kotlin.math.roundToInt
 
 interface SourceTypeState {
@@ -48,6 +52,15 @@ class MediaPlayerViewModel : ViewModel() {
     lateinit var db: AppDatabase
 
     private var mediaController: MediaController? = null
+
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val mainExecutor = Executor { runnable ->
+        if(Looper.myLooper() == Looper.getMainLooper()) {
+            runnable.run()
+        } else {
+            mainHandler.post(runnable)
+        }
+    }
 
     var isPlayerVisible by mutableStateOf(false)
 
@@ -98,7 +111,7 @@ class MediaPlayerViewModel : ViewModel() {
         val mediaItem = bundle.episode
             .createMediaItem(context)
 
-        mediaController?.setMediaItem(mediaItem, bundle.playState!!.state * 1000L)
+        mediaController?.setMediaItem(mediaItem, (bundle.playState?.state ?: 0) * 1000L)
         mediaController?.play()
     }
 
@@ -116,7 +129,7 @@ class MediaPlayerViewModel : ViewModel() {
         episodeId: String
     ) {
         mediaController?.let { mediaController ->
-            for(index in 0..mediaController.mediaItemCount) {
+            for(index in 0 until mediaController.mediaItemCount) {
                 if(index == mediaController.currentMediaItemIndex) continue
 
                 val mediaItem = mediaController.getMediaItemAt(index)
@@ -157,26 +170,36 @@ class MediaPlayerViewModel : ViewModel() {
         mediaController?.setPlaybackSpeed(speed)
     }
 
-    fun setSleepTimer(sleepTimer: Long?): Boolean {
-        val result = mediaController?.sendCustomCommand(
+    private fun ListenableFuture<SessionResult>.onResultMain(
+        onResult: (SessionResult) -> Unit
+    ) {
+        addListener({
+            try {
+                onResult(get())
+            } catch(_: Exception) {
+            }
+        }, mainExecutor)
+    }
+
+    fun setSleepTimer(sleepTimer: Long?) {
+        mediaController?.sendCustomCommand(
             SessionCommand(COMMAND_SLEEP_TIMER_SET, Bundle().apply {
                 putLong("trigger", sleepTimer ?: 0L)
             }),
             Bundle()
-        )?.get()
-
-        updateSleepTimer()
-        return result?.resultCode == SessionResult.RESULT_SUCCESS
+        )?.onResultMain {
+            updateSleepTimer()
+        }
     }
 
     fun updateSleepTimer() {
-        val result = mediaController?.sendCustomCommand(
+        mediaController?.sendCustomCommand(
             SessionCommand(COMMAND_SLEEP_TIMER_GET, Bundle()),
             Bundle()
-        )?.get()
-
-        this.sleepTimerTrigger = result?.extras?.getLong("trigger", 0L)
-            .takeIf { it != 0L }
+        )?.onResultMain { result ->
+            this.sleepTimerTrigger = result.extras.getLong("trigger", 0L)
+                .takeIf { it != 0L }
+        }
     }
 
     fun updateSeekBackIncrement(
@@ -308,8 +331,10 @@ class MediaPlayerViewModel : ViewModel() {
 
         override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
             this@MediaPlayerViewModel.mediaMetadata = mediaMetadata
-            this@MediaPlayerViewModel.metadataOrigin = mediaMetadata.getOrigin()
-            this@MediaPlayerViewModel.metadataEpisodeId = mediaMetadata.getEpisodeId()
+            this@MediaPlayerViewModel.metadataOrigin =
+                mediaMetadata.getOrigin().takeIf { it.isNotEmpty() }
+            this@MediaPlayerViewModel.metadataEpisodeId =
+                mediaMetadata.getEpisodeId().takeIf { it.isNotEmpty() }
             this@MediaPlayerViewModel.metadataImageSeedColor = mediaMetadata.getImageSeedColor()
 
             this@MediaPlayerViewModel.mediaSourceType = when(mediaMetadata.isDownload()) {
@@ -348,8 +373,10 @@ class MediaPlayerViewModel : ViewModel() {
 
         this@MediaPlayerViewModel.mediaMetadata = mediaController.mediaMetadata
         mediaController.currentMediaItem?.let { mediaItem ->
-            this@MediaPlayerViewModel.metadataOrigin = mediaItem.getOrigin()
-            this@MediaPlayerViewModel.metadataEpisodeId = mediaItem.getEpisodeId()
+            this@MediaPlayerViewModel.metadataOrigin =
+                mediaItem.getOrigin().takeIf { it.isNotEmpty() }
+            this@MediaPlayerViewModel.metadataEpisodeId =
+                mediaItem.getEpisodeId().takeIf { it.isNotEmpty() }
             this@MediaPlayerViewModel.metadataImageSeedColor = mediaItem.getImageSeedColor()
 
             this@MediaPlayerViewModel.mediaSourceType = when(mediaItem.isDownload()) {
@@ -369,6 +396,7 @@ class MediaPlayerViewModel : ViewModel() {
 
     fun unregisterMediaController() {
         mediaController?.removeListener(listener)
+        mediaController = null
     }
 
     fun passDB(db: AppDatabase) {

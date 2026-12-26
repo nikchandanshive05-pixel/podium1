@@ -3,6 +3,7 @@ package app.podiumpodcasts.podium.api.db.dao
 import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.RawQuery
 import androidx.room.Transaction
@@ -47,6 +48,7 @@ interface PodcastEpisodeDao {
     @Query("SELECT * FROM podcastEpisode WHERE origin=:origin ORDER BY pubDate DESC")
     fun all(origin: String): Flow<List<PodcastEpisodeBundle>>
 
+    @Transaction
     @RawQuery(
         observedEntities = [
             PodcastEpisodeModel::class,
@@ -94,6 +96,7 @@ interface PodcastEpisodeDao {
     @Query("SELECT * FROM podcastEpisode WHERE origin=:origin ORDER BY pubDate DESC")
     suspend fun allSync(origin: String): List<PodcastEpisodeBundle>
 
+    @Transaction
     @Query("SELECT * FROM podcastEpisode WHERE origin=:origin ORDER BY pubDate DESC LIMIT :limit OFFSET :offset")
     suspend fun get(origin: String, limit: Int, offset: Int): List<PodcastEpisodeBundle>
 
@@ -101,21 +104,26 @@ interface PodcastEpisodeDao {
     @Query("SELECT * FROM podcastEpisode WHERE new=1 ORDER BY pubDate DESC")
     fun allNew(): PagingSource<Int, PodcastEpisodeBundle>
 
+    @Transaction
     @Query("SELECT * FROM podcastEpisode WHERE new=1 ORDER BY pubDate DESC LIMIT :limit OFFSET :offset")
     fun getNew(limit: Int, offset: Int): List<PodcastEpisodeBundle>
 
     @Query("SELECT id FROM podcastEpisode WHERE origin=:origin")
     suspend fun getEpisodeIds(origin: String): List<String>
 
+    @Transaction
     @Query("SELECT * FROM podcastEpisode WHERE id=:id")
-    fun get(id: String): Flow<PodcastEpisodeBundle>
+    fun get(id: String): Flow<PodcastEpisodeBundle?>
 
+    @Transaction
     @Query("SELECT * FROM podcastEpisode WHERE id=:id")
-    suspend fun getSync(id: String): PodcastEpisodeBundle
+    suspend fun getSync(id: String): PodcastEpisodeBundle?
 
+    @Transaction
     @Query("SELECT * FROM podcastEpisode WHERE origin=:origin AND audioUrl=:audioUrl")
     suspend fun getSyncByOriginAndAudioUrl(origin: String, audioUrl: String): PodcastEpisodeBundle?
 
+    @Transaction
     @Query(
         """
         SELECT * FROM podcastEpisode 
@@ -157,7 +165,7 @@ interface PodcastEpisodeDao {
     @Query("DELETE FROM podcastEpisode WHERE id=:id")
     suspend fun delete(id: String)
 
-    @Insert
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun _insertAll(vararg episodes: PodcastEpisodeModel)
 
     @Query("UPDATE podcastEpisode SET new=1 WHERE id=:id")

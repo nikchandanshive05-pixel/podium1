@@ -50,6 +50,7 @@
     <string name="common_downloading">Download in corso…</string>
     <string name="common_duration">Durata</string>
     <string name="common_episodes">Episodi</string>
+    <string name="common_error_unknown_route">Percorso sconosciuto</string>
     <string name="common_filter">Filtro</string>
     <string name="common_guid">ID (GUID)</string>
     <string name="common_info">Info</string>
@@ -185,7 +186,6 @@
     <string name="route_settings_background_activity_update_frequency_every_hours_mins">ogni %1$d ore, %2$d min</string>
     <string name="route_settings_background_activity_update_frequency_every_min">ogni %1$d min</string>
     <string name="route_settings_background_activity_update_frequency_usage">%1$s / mese</string>
-    <string name="route_settings_database">Database</string>
     <string name="route_settings_database_export">Esporta database</string>
     <string name="route_settings_database_export_description">Esegui il backup di tutti i dati eccetto le impostazioni</string>
     <string name="route_settings_database_export_share_title">Salva esportazione database</string>
@@ -213,7 +213,6 @@
     <string name="route_settings_import_export_export_as_opml_share_title">Salva esportazione .opml</string>
     <string name="route_settings_import_export_import_from_opml">Importa da .opml</string>
     <string name="route_settings_import_export_import_from_opml_description">Trasferisci i tuoi podcast da un’altra app di podcast</string>
-    <string name="route_settings_player">Lettore</string>
     <string name="route_settings_player_seek_back_increment">Incremento rewind</string>
     <string name="route_settings_player_seek_forward_increment">Incremento avanzamento</string>
     <string name="route_settings_privacy">Privacy</string>
@@ -273,4 +272,18 @@
     <string name="view_podcast_settings_subscription_enable_automatic_downloads_description">I nuovi episodi saranno scaricati automaticamente</string>
     <string name="view_podcast_settings_subscription_enable_notifications">Abilita notifiche</string>
     <string name="view_podcast_settings_subscription_enable_notifications_description">Ricevi notifiche quando vengono pubblicati nuovi episodi</string>
+    <string name="common_action_login">Accedi</string>
+    <string name="common_action_logout">Esci</string>
+    <string name="common_experimental">Sperimentale</string>
+    <string name="common_invalid_credentials">Credenziali non valide</string>
+    <string name="common_password">Password</string>
+    <string name="common_username">Nome utente</string>
+    <string name="route_settings_database_and_backup">Database e backup</string>
+    <string name="route_settings_playback">Riproduzione</string>
+    <string name="route_settings_synchronization">Sincronizzazione</string>
+    <string name="route_settings_synchronization_base_url">URL di base</string>
+    <string name="route_settings_synchronization_enable">Abilita sincronizzazione</string>
+    <string name="route_settings_synchronization_full_synchronize">Esegui sincronizzazione completa</string>
+    <string name="route_settings_synchronization_last_synced">Ultima sincronizzazione: %1$s</string>
+    <string name="route_settings_synchronization_synchronize_now">Sincronizza ora</string>
 </resources>

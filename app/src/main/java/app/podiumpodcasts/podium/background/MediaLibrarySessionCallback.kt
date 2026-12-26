@@ -24,7 +24,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.guava.future
 import kotlinx.coroutines.plus
 
@@ -60,6 +60,10 @@ class MediaLibrarySessionCallback(
 ) : MediaLibrarySession.Callback {
 
     private val scope = CoroutineScope(Dispatchers.Main) + Job()
+
+    fun release() {
+        scope.cancel()
+    }
 
     override fun onConnect(
         session: MediaSession,
@@ -167,6 +171,7 @@ class MediaLibrarySessionCallback(
                 when(keyEvent.keyCode) {
                     KeyEvent.KEYCODE_MEDIA_SKIP_BACKWARD,
                     KeyEvent.KEYCODE_MEDIA_PREVIOUS -> {
+                        session.player.seekBack()
                         return true
                     }
 
@@ -303,7 +308,8 @@ class MediaLibrarySessionCallback(
                 if(!item.mediaId.startsWith("episode:")) return@map item
 
                 val episodeId = item.mediaId.replaceFirst("episode:", "")
-                val bundle = service.db.podcastEpisodes().get(episodeId).first()
+                val bundle = service.db.podcastEpisodes().getSync(episodeId)
+                    ?: return@map item
 
                 bundle.createMediaItem(service)
             }
@@ -324,7 +330,8 @@ class MediaLibrarySessionCallback(
                     if(!item.mediaId.startsWith("episode:")) return@map item
 
                     val episodeId = item.mediaId.replaceFirst("episode:", "")
-                    val bundle = service.db.podcastEpisodes().get(episodeId).first()
+                    val bundle = service.db.podcastEpisodes().getSync(episodeId)
+                        ?: return@map item
 
                     bundle.createMediaItem(service)
                 },

@@ -9,6 +9,7 @@ import io.ktor.client.request.header
 import io.ktor.client.statement.bodyAsBytes
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.CancellationException
 
 interface FetchPodcastClientResult {
     data class Success(
@@ -27,7 +28,7 @@ interface FetchPodcastClientResult {
 }
 
 class FetchPodcastClient(
-    val client: HttpClient = HttpClient { }
+    val client: HttpClient = sharedHttpClient
 ) {
     suspend fun fetch(
         origin: String,
@@ -62,6 +63,8 @@ class FetchPodcastClient(
             }
 
             throw Exception("UNHANDLED STATUS CODE ${headRequest.status}")
+        } catch(e: CancellationException) {
+            throw e
         } catch(e: Exception) {
             e.printStackTrace()
             return FetchPodcastClientResult.Failure(e)
@@ -104,9 +107,20 @@ class FetchPodcastClient(
     suspend fun fetchNoCache(
         origin: String
     ): FetchPodcastClientResult {
-        return get(
-            origin = origin
-        )
+        return try {
+            get(
+                origin = origin
+            )
+        } catch(e: CancellationException) {
+            throw e
+        } catch(e: Exception) {
+            e.printStackTrace()
+            FetchPodcastClientResult.Failure(e)
+        }
+    }
+
+    companion object {
+        private val sharedHttpClient = HttpClient { }
     }
 
 }

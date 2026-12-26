@@ -11,7 +11,9 @@ import app.podiumpodcasts.podium.api.db.AppDatabase
 import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.util.Collections
 import java.util.Date
+import java.util.WeakHashMap
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -27,8 +29,11 @@ val DATABASE_BACKUP_FILES = arrayOf(
 
 class DatabaseManager {
     companion object {
+        private val openDatabases =
+            Collections.newSetFromMap(WeakHashMap<AppDatabase, Boolean>())
+
         fun build(context: Context): AppDatabase {
-            return Room
+            val db = Room
                 .databaseBuilder(
                     context = context,
                     klass = AppDatabase::class.java,
@@ -37,6 +42,23 @@ class DatabaseManager {
                 .addMigrations(*ALL_MIGRATIONS)
                 .enableMultiInstanceInvalidation()
                 .build()
+
+            synchronized(openDatabases) {
+                openDatabases.add(db)
+            }
+
+            return db
+        }
+
+        private fun closeOpenDatabases() {
+            synchronized(openDatabases) {
+                openDatabases.forEach { db ->
+                    if(db.isOpen) {
+                        db.close()
+                    }
+                }
+                openDatabases.clear()
+            }
         }
 
         fun getDatabaseFile(context: Context): File? {
@@ -88,12 +110,16 @@ class DatabaseManager {
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
 
-            context.startActivity(
-                Intent.createChooser(
-                    shareIntent,
-                    title
-                )
-            )
+            val chooserIntent = Intent.createChooser(
+                shareIntent,
+                title
+            ).apply {
+                if(context !is android.app.Activity) {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+            }
+
+            context.startActivity(chooserIntent)
 
             return true
         }
@@ -115,7 +141,14 @@ class DatabaseManager {
         fun restoreFromBackup(context: Context, uri: Uri) {
             val dbDir = getDatabaseFile(context)!!.parent
 
+            closeOpenDatabases()
+
             context.contentResolver.openInputStream(uri)?.use { inputStream ->
+                listOf("$DATABASE_NAME-wal", "$DATABASE_NAME-shm").forEach { journalName ->
+                    val journalFile = File(dbDir, journalName)
+                    if(journalFile.exists()) journalFile.delete()
+                }
+
                 ZipInputStream(inputStream).use { zipInputStream ->
                     var entry = zipInputStream.nextEntry
                     while(entry != null) {
@@ -126,10 +159,10 @@ class DatabaseManager {
                             destination.outputStream().use { outputStream ->
                                 zipInputStream.copyTo(outputStream)
                             }
-
-                            zipInputStream.closeEntry()
-                            entry = zipInputStream.nextEntry
                         }
+
+                        zipInputStream.closeEntry()
+                        entry = zipInputStream.nextEntry
                     }
                 }
             }

@@ -95,6 +95,8 @@ fun HomeRoute(
 
     val useAlternativeBranding = settingsRepository.appearance.useAlternativeBranding
         .collectAsState(false)
+    val disableApplePodcastsApi = settingsRepository.privacy.disableApplePodcastsApi
+        .collectAsState(false)
 
     val subscriptionsVm = viewModel { SubscriptionsViewModel(db) }
     val continuePlayingVm = viewModel { ContinuePlayingViewModel(db) }
@@ -201,22 +203,24 @@ fun HomeRoute(
                                     textAlign = TextAlign.Center
                                 )
 
-                                Spacer(Modifier.height(32.dp))
+                                if(!disableApplePodcastsApi.value) {
+                                    Spacer(Modifier.height(32.dp))
 
-                                Button(
-                                    onClick = {
-                                        onClickDiscover()
+                                    Button(
+                                        onClick = {
+                                            onClickDiscover()
+                                        }
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.Explore,
+                                            contentDescription = stringResource(R.string.route_discover),
+                                            modifier = Modifier.size(ButtonDefaults.IconSize),
+                                        )
+
+                                        Spacer(Modifier.size(ButtonDefaults.IconSpacing))
+
+                                        Text(stringResource(R.string.route_discover))
                                     }
-                                ) {
-                                    Icon(
-                                        Icons.Rounded.Explore,
-                                        contentDescription = stringResource(R.string.route_discover),
-                                        modifier = Modifier.size(ButtonDefaults.IconSize),
-                                    )
-
-                                    Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-
-                                    Text(stringResource(R.string.route_discover))
                                 }
                             }
                         )

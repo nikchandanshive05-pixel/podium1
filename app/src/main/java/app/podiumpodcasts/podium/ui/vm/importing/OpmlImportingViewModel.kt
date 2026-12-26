@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import app.podiumpodcasts.podium.api.db.AppDatabase
 import app.podiumpodcasts.podium.api.opml.model.OpmlFile
 import app.podiumpodcasts.podium.manager.PodcastManager
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -43,13 +44,13 @@ class OpmlImportingViewModel : ViewModel() {
 
                 val file = OpmlFile.parse(xml!!)
 
-                existingOrigins.clear()
-                file.body.outlines.forEach { outline ->
-                    if(podcastOrigins.contains(outline.xmlUrl))
-                        existingOrigins.add(outline.xmlUrl!!)
-                }
+                val matchingOrigins = file.body.outlines
+                    .mapNotNull { it.xmlUrl }
+                    .filter { podcastOrigins.contains(it) }
 
                 withContext(Dispatchers.Main) {
+                    existingOrigins.clear()
+                    existingOrigins.addAll(matchingOrigins)
                     selectedOrigins.clear()
                     state.value = State.SelectOutlines(file)
                 }
@@ -70,15 +71,24 @@ class OpmlImportingViewModel : ViewModel() {
         state.value = State.Unpacking
 
         viewModelScope.launch(Dispatchers.IO) {
-            for(origin in selectedOrigins) {
-                podcastManager.addPodcast(
-                    origin = origin,
-                    seedColor = null
-                )
-            }
+            try {
+                for(origin in selectedOrigins) {
+                    podcastManager.addPodcast(
+                        origin = origin,
+                        seedColor = null
+                    )
+                }
 
-            withContext(Dispatchers.Main) {
-                state.value = State.Done
+                withContext(Dispatchers.Main) {
+                    state.value = State.Done
+                }
+            } catch(e: Exception) {
+                if(e is CancellationException) throw e
+                e.printStackTrace()
+
+                withContext(Dispatchers.Main) {
+                    state.value = State.InvalidFile(e.toString())
+                }
             }
         }
     }

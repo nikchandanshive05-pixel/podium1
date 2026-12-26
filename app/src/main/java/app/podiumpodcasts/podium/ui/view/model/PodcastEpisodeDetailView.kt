@@ -144,7 +144,7 @@ fun PodcastEpisodeDetailView(
                     .hazeEffect(),
 
                 model = episode.imageUrl ?: parent?.imageUrl,
-                contentDescription = null,
+                contentDescription = episode.title,
 
                 contentScale = ContentScale.Crop
             )
@@ -178,7 +178,7 @@ fun PodcastEpisodeDetailView(
                             ),
 
                         model = episode.imageUrl ?: parent?.imageUrl,
-                        contentDescription = null,
+                        contentDescription = episode.title,
 
                         contentScale = ContentScale.Crop
                     )

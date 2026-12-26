@@ -128,10 +128,10 @@ fun formatPubDate(
         val duration = Duration.between(
             pubDateInstant,
             Instant.now()
-        ).abs()
+        )
 
         return when {
-            duration.toDays() > 30 -> {
+            duration.isNegative || duration.toDays() > 30 -> {
                 LocalDateTime.ofInstant(pubDateInstant, ZoneId.systemDefault())
                     .format(DateTimeFormatter.ofPattern("dd MMM, yyyy", Locale.getDefault()))
             }
@@ -158,7 +158,7 @@ fun formatPubDate(
         e.printStackTrace()
     }
 
-    return "Could not parse pubDate"
+    return ""
 }
 
 @Composable

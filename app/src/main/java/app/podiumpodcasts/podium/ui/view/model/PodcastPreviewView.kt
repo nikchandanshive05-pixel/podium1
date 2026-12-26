@@ -153,7 +153,7 @@ fun PodcastPreviewView(
                                         .hazeEffect(),
 
                                     model = podcast.imageUrl,
-                                    contentDescription = null,
+                                    contentDescription = podcast.title,
 
                                     contentScale = ContentScale.Crop
                                 )
@@ -195,7 +195,7 @@ fun PodcastPreviewView(
                                                 },
 
                                                 model = podcast.imageUrl,
-                                                contentDescription = null,
+                                                contentDescription = podcast.title,
 
                                                 contentScale = ContentScale.Crop
                                             )

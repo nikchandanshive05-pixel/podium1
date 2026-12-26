@@ -34,7 +34,7 @@ class MainViewModel(
 
     fun fetchEpisode(
         id: String
-    ): Flow<PodcastEpisodeBundle> {
+    ): Flow<PodcastEpisodeBundle?> {
         return db.podcastEpisodes().get(id)
     }
 

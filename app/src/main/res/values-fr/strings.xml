@@ -50,6 +50,7 @@
     <string name="common_downloading">Téléchargement en cours…</string>
     <string name="common_duration">Durée</string>
     <string name="common_episodes">Épisodes</string>
+    <string name="common_error_unknown_route">Route inconnue</string>
     <string name="common_experimental">Expérimental</string>
     <string name="common_filter">Filtrer</string>
     <string name="common_guid">ID (GUID)</string>
@@ -235,7 +236,6 @@
     <string name="route_settings_background_activity_update_frequency_every_hours_mins">Toutes les %1$d heures, %2$d minutes</string>
     <string name="route_settings_background_activity_update_frequency_every_min">Toutes les %1$d minutes</string>
     <string name="route_settings_background_activity_update_frequency_usage">%1$s fois par mois</string>
-    <string name="route_settings_database">Base de données</string>
     <string name="route_settings_database_and_backup">Base de données et Sauvegarde</string>
     <string name="route_settings_database_export">Exporter la base de données</string>
     <string name="route_settings_database_export_description">Sauvegarder toutes les données sauf les réglages</string>
@@ -265,10 +265,10 @@
     <string name="route_settings_import_export_import_from_opml">Importer depuis un .opml</string>
     <string name="route_settings_import_export_import_from_opml_description">Transférer vos podcasts depuis une autre app de podcasts</string>
     <string name="route_settings_playback">Lecture</string>
-    <string name="route_settings_player">Lecteur</string>
     <string name="route_settings_player_seek_back_increment">Reculer de…</string>
     <string name="route_settings_player_seek_forward_increment">Avancer de…</string>
     <string name="route_settings_privacy">Confidentialité</string>
     <string name="route_settings_privacy_disable_apple_podcasts_api">Désactiver l\'utilisation de l\'API d\'Apple Podcasts</string>
     <string name="route_settings_privacy_disable_apple_podcasts_api_description">Si cette option est activée, podium n\'utilisera plus l\'API d\'Apple Podcasts</string>
+    <string name="route_continue_playing_empty_title">Tout est à jour</string>
 </resources>
