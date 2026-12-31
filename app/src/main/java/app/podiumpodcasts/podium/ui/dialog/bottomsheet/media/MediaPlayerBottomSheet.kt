@@ -568,6 +568,7 @@ private fun Image(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun PlayerProgressSlider(
     vm: MediaPlayerViewModel
