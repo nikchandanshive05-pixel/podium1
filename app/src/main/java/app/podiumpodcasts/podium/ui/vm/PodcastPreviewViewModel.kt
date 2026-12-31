@@ -77,8 +77,10 @@ class PodcastPreviewViewModel(
                 )
 
                 when(result) {
-                    is AddPodcastResult.Duplicate ->
+                    is AddPodcastResult.Duplicate -> {
                         duplicate = result.duplicate
+                        state = PodcastPreviewState.Idle()
+                    }
 
                     is AddPodcastResult.Created ->
                         state = PodcastPreviewState.Done(result.podcast)
@@ -92,11 +94,12 @@ class PodcastPreviewViewModel(
 
     fun extractSeedColor(state: AsyncImagePainter.State.Success) {
         viewModelScope.launch(Dispatchers.IO) {
-            val imageBitmap = state.result.image
-                .toBitmap()
-                .asImageBitmap()
+            val bitmap = state.result.image.toBitmap(width = 64, height = 64)
+            val color = bitmap.asImageBitmap().themeColorOrNull()
 
-            seedColor = imageBitmap.themeColorOrNull()
+            withContext(Dispatchers.Main) {
+                seedColor = color
+            }
         }
     }
 

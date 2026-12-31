@@ -170,10 +170,11 @@ fun DiscoverRoute(
                     Box(
                         Modifier.fillMaxSize()
                     ) {
-                        LaunchedEffect(index) {
+                        LaunchedEffect(discoverCountryCode.value, index) {
                             vm.updatePage(
                                 countryCode = discoverCountryCode.value,
-                                index = index
+                                index = index,
+                                prefetchNext = (index == pagerState.currentPage)
                             )
                         }
 

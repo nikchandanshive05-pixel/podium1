@@ -32,6 +32,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
@@ -67,8 +68,15 @@ class PodcastDetailViewModel(
             )
         }
             .distinctUntilChanged()
+            .debounce { if(it.search.isNotEmpty()) 200L else 0L }
             .flatMapLatest { q ->
-                Pager(PagingConfig(pageSize = 15)) {
+                Pager(
+                    PagingConfig(
+                        pageSize = 20,
+                        initialLoadSize = 40,
+                        prefetchDistance = 10
+                    )
+                ) {
                     val query = db.podcastEpisodes().buildQuery(
                         origin = podcast.origin,
                         searchQuery = q.search,
@@ -213,7 +221,7 @@ class PodcastDetailViewModel(
     ) {
         viewModelScope.launch(Dispatchers.IO) {
             val themeColor = image.asDrawable(context.resources)
-                .toBitmap().asImageBitmap().themeColorOrNull()
+                .toBitmap(width = 64, height = 64).asImageBitmap().themeColorOrNull()
 
             db.podcasts().updateImageSeedColor(podcast.origin, themeColor?.toArgb() ?: -1)
         }

@@ -107,23 +107,6 @@ fun MediaPlayerBottomSheet(
 
     val enableArtworkColors = settingsRepository.appearance.enableArtworkColors.collectAsState(true)
 
-    var blockSliderUpdate by remember { mutableStateOf(false) }
-
-    var sliderState by remember { mutableFloatStateOf(0f) }
-
-    val animateSliderState = remember { Animatable(0f) }
-    LaunchedEffect(animateSliderState.value) {
-        if(blockSliderUpdate) return@LaunchedEffect
-        sliderState = animateSliderState.value
-    }
-
-    val progressState = vm.getProgressState()
-    LaunchedEffect(progressState.value) {
-        if(blockSliderUpdate) return@LaunchedEffect
-        animateSliderState.snapTo(sliderState)
-        animateSliderState.animateTo(progressState.value, tween(100))
-    }
-
     LaunchedEffect(vm.isPlayerVisible) {
         if(vm.isPlayerVisible) return@LaunchedEffect
         onDismiss()
@@ -270,7 +253,7 @@ fun MediaPlayerBottomSheet(
                                     Modifier.fillMaxWidth()
                                 ) {
                                     Text(
-                                        text = mediaMetadata?.title.toString(),
+                                        text = mediaMetadata?.title?.toString() ?: "",
                                         autoSize = TextAutoSize.StepBased(
                                             minFontSize = 24.sp,
                                             maxFontSize = 36.sp
@@ -283,7 +266,7 @@ fun MediaPlayerBottomSheet(
                                     )
 
                                     Text(
-                                        text = mediaMetadata?.subtitle.toString(),
+                                        text = mediaMetadata?.subtitle?.toString() ?: "",
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         style = Typography.bodyMedium
@@ -297,44 +280,7 @@ fun MediaPlayerBottomSheet(
                         Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Slider(
-                            modifier = Modifier.fillMaxWidth(),
-                            value = sliderState,
-                            onValueChange = {
-                                sliderState = it
-                                blockSliderUpdate = true
-                            },
-                            onValueChangeFinished = {
-                                blockSliderUpdate = true
-                                vm.seek((sliderState * vm.currentDuration).toLong())
-
-                                // don't animate slider after seeking
-                                scope.launch {
-                                    delay(500)
-                                    blockSliderUpdate = false
-                                }
-                            }
-                        )
-
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = formatPlayerTime(
-                                    time = (sliderState * vm.currentDuration).toLong(),
-                                    duration = vm.currentDuration
-                                ),
-                                style = Typography.labelMediumEmphasized
-                            )
-
-                            Text(
-                                text = formatPlayerTime(
-                                    time = vm.currentDuration
-                                ),
-                                style = Typography.labelMediumEmphasized
-                            )
-                        }
+                        PlayerProgressSlider(vm = vm)
 
                         Spacer(Modifier.height(32.dp))
 
@@ -619,5 +565,66 @@ private fun Image(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PlayerProgressSlider(
+    vm: MediaPlayerViewModel
+) {
+    val scope = rememberCoroutineScope()
+    var blockSliderUpdate by remember { mutableStateOf(false) }
+    var sliderState by remember { mutableFloatStateOf(0f) }
+
+    val animateSliderState = remember { Animatable(0f) }
+    LaunchedEffect(animateSliderState.value) {
+        if(blockSliderUpdate) return@LaunchedEffect
+        sliderState = animateSliderState.value
+    }
+
+    val progressState = vm.getProgressState()
+    LaunchedEffect(progressState.value) {
+        if(blockSliderUpdate) return@LaunchedEffect
+        animateSliderState.snapTo(sliderState)
+        animateSliderState.animateTo(progressState.value, tween(100))
+    }
+
+    Slider(
+        modifier = Modifier.fillMaxWidth(),
+        value = sliderState,
+        onValueChange = {
+            sliderState = it
+            blockSliderUpdate = true
+        },
+        onValueChangeFinished = {
+            blockSliderUpdate = true
+            vm.seek((sliderState * vm.currentDuration).toLong())
+
+            // don't animate slider after seeking
+            scope.launch {
+                delay(500)
+                blockSliderUpdate = false
+            }
+        }
+    )
+
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = formatPlayerTime(
+                time = (sliderState * vm.currentDuration).toLong(),
+                duration = vm.currentDuration
+            ),
+            style = Typography.labelMediumEmphasized
+        )
+
+        Text(
+            text = formatPlayerTime(
+                time = vm.currentDuration
+            ),
+            style = Typography.labelMediumEmphasized
+        )
     }
 }

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItemColors
@@ -21,6 +20,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,7 +42,7 @@ import coil3.compose.AsyncImage
 fun PodcastEpisodeListItem(
     modifier: Modifier = Modifier,
     bundle: PodcastEpisodeBundle,
-    overlineText: String = formatPubDate(LocalContext.current, bundle.episode.pubDate),
+    overlineText: String? = null,
     titleText: String = bundle.episode.title,
     descriptionText: String = bundle.episode.description,
     leadingContent: @Composable (() -> Unit)? = null,
@@ -53,6 +53,20 @@ fun PodcastEpisodeListItem(
     colors: ListItemColors = ListItemDefaults.segmentedColors(),
     onClick: () -> Unit
 ) {
+    val context = LocalContext.current
+    val resolvedOverline = overlineText ?: remember(bundle.episode.pubDate) {
+        formatPubDate(context, bundle.episode.pubDate)
+    }
+    val formattedDescription = remember(descriptionText) {
+        if(descriptionText.indexOf('<') >= 0 || descriptionText.indexOf('&') >= 0) {
+            AnnotatedString.fromHtml(
+                htmlString = descriptionText.replace("\n", "<br>")
+            )
+        } else {
+            AnnotatedString(descriptionText)
+        }
+    }
+
     SegmentedListItem(
         modifier = if(count == 1)
             modifier.clip(RoundedCornerShape(16.dp))
@@ -81,7 +95,7 @@ fun PodcastEpisodeListItem(
                 }
 
                 Text(
-                    text = overlineText
+                    text = resolvedOverline
                 )
             }
         }
@@ -103,10 +117,7 @@ fun PodcastEpisodeListItem(
                     )
 
                     Text(
-                        text = AnnotatedString.fromHtml(
-                            htmlString = descriptionText
-                                .replace("\n", "<br>")
-                        ),
+                        text = formattedDescription,
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -131,38 +142,34 @@ fun PodcastEpisodeListItem(
 
             Spacer(Modifier.height(8.dp))
 
-            LazyRow(
+            Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                item {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        PodcastEpisodePlayButton(
-                            bundle = bundle
-                        )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    PodcastEpisodePlayButton(
+                        bundle = bundle
+                    )
 
-                        PodcastEpisodeMarkAsPlayedButton(
-                            bundle = bundle
-                        )
-                    }
+                    PodcastEpisodeMarkAsPlayedButton(
+                        bundle = bundle
+                    )
                 }
 
-                item {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        PodcastEpisodeDownloadButton(
-                            icon = true,
-                            bundle = bundle
-                        )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    PodcastEpisodeDownloadButton(
+                        icon = true,
+                        bundle = bundle
+                    )
 
-                        PodcastEpisodeQueueButton(
-                            bundle = bundle
-                        )
-                    }
+                    PodcastEpisodeQueueButton(
+                        bundle = bundle
+                    )
                 }
             }
         }

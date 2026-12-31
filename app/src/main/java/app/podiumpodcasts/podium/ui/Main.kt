@@ -87,10 +87,10 @@ open class DetailPaneKey : Parcelable {
     ) : DetailPaneKey()
 }
 
-val enterSpec = fadeIn(animationSpec = tween(220, delayMillis = 90)) +
-        scaleIn(initialScale = 0.92f, animationSpec = tween(220, delayMillis = 90))
+val enterSpec = fadeIn(animationSpec = tween(160)) +
+        scaleIn(initialScale = 0.96f, animationSpec = tween(160))
 
-val exitSpec = fadeOut(animationSpec = tween(90))
+val exitSpec = fadeOut(animationSpec = tween(100))
 
 
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
@@ -134,7 +134,7 @@ fun Main(
             listDetailNavigator.navigateTo(ThreePaneScaffoldRole.Primary, deepLink.detailPaneKey)
 
         if(deepLink?.showMediaPlayerBottomSheet == true) {
-            delay(500)
+            delay(100)
             vm.showMediaPlayerBottomSheet.value = true
         }
     }
@@ -376,8 +376,11 @@ private fun ThreePaneScaffoldPaneScope.DetailPane(
                             val currentBundle = bundleState?.value
 
                             LaunchedEffect(contentKey, currentBundle) {
-                                if(contentKey is DetailPaneKey.PodcastEpisodeKey)
+                                if(contentKey is DetailPaneKey.PodcastEpisodeKey) {
                                     episodeId.value = contentKey.episodeId
+                                } else {
+                                    episodeId.value = null
+                                }
 
                                 displayBundle.value = currentBundle != null
                                         && contentKey is DetailPaneKey.PodcastEpisodeKey

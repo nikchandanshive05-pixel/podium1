@@ -9,6 +9,8 @@ import app.podiumpodcasts.podium.api.apple.ApplePodcastClient
 import app.podiumpodcasts.podium.api.apple.model.Genre
 import app.podiumpodcasts.podium.api.model.PodcastPreviewModel
 import app.podiumpodcasts.podium.ui.dialog.bottomsheet.PodcastPreviewBottomSheetState
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 enum class Topics(
@@ -45,7 +47,7 @@ enum class Topics(
 }
 
 interface State {
-    class Loading() : State
+    data object Loading : State
     data class Done(
         val result: List<PodcastPreviewModel>,
         val countryCode: String
@@ -62,17 +64,32 @@ class DiscoverViewModel : ViewModel() {
 
     val states = mutableStateMapOf<Int, State>()
 
+    private var activeCountryCode: String? = null
+    private val inFlightJobs = mutableMapOf<Int, Job>()
+    private val resolvedFeedUrls = mutableMapOf<String, String>()
+    private var lookupJob: Job? = null
+
     fun clickPodcastPreview(
         preview: PodcastPreviewModel
     ) {
-        if(preview.fetchUrl.startsWith("itunes-lookup:")) {
-            viewModelScope.launch {
-                try {
-                    preview.fetchUrl = applePodcastClient.lookup.getRssFeedUrl(
-                        id = preview.fetchUrl.replaceFirst("itunes-lookup:", "")
-                    )
+        val lookupKey = preview.fetchUrl
+        if(lookupKey.startsWith("itunes-lookup:")) {
+            val cachedUrl = resolvedFeedUrls[lookupKey]
+            if(cachedUrl != null) {
+                previewBottomSheetState.show(preview.copy(fetchUrl = cachedUrl))
+                return
+            }
 
-                    previewBottomSheetState.show(preview)
+            lookupJob?.cancel()
+            lookupJob = viewModelScope.launch {
+                try {
+                    val rssUrl = applePodcastClient.lookup.getRssFeedUrl(
+                        id = lookupKey.removePrefix("itunes-lookup:")
+                    )
+                    resolvedFeedUrls[lookupKey] = rssUrl
+                    previewBottomSheetState.show(preview.copy(fetchUrl = rssUrl))
+                } catch(e: CancellationException) {
+                    throw e
                 } catch(e: Exception) {
                     e.printStackTrace()
                 }
@@ -86,27 +103,39 @@ class DiscoverViewModel : ViewModel() {
         countryCode: String,
         currentPage: Int
     ) {
+        if(activeCountryCode == countryCode) {
+            updatePage(countryCode, currentPage, prefetchNext = true)
+            return
+        }
+        activeCountryCode = countryCode
         resetStates()
-        updatePage(countryCode, currentPage)
+        updatePage(countryCode, currentPage, prefetchNext = true)
     }
 
     fun resetStates() {
+        inFlightJobs.values.forEach { it.cancel() }
+        inFlightJobs.clear()
         Topics.entries.forEachIndexed { index, _ ->
-            states[index] = State.Loading()
+            states[index] = State.Loading
         }
     }
 
     fun updatePage(
         countryCode: String,
-        index: Int
+        index: Int,
+        prefetchNext: Boolean = false
     ) {
+        if(index !in Topics.entries.indices) return
         val state = states[index]
-        if(state is State.Done) return
+        if(state is State.Done && state.countryCode == countryCode) return
+        if(inFlightJobs[index]?.isActive == true && activeCountryCode == countryCode) return
 
-        viewModelScope.launch {
+        activeCountryCode = countryCode
+        inFlightJobs[index]?.cancel()
+        inFlightJobs[index] = viewModelScope.launch {
             val topic = Topics.entries[index]
 
-            states[index] = try {
+            val nextState = try {
                 val elements = applePodcastClient.topPodcasts.load(
                     countryCode = countryCode,
                     genre = topic.genre
@@ -116,9 +145,18 @@ class DiscoverViewModel : ViewModel() {
                     result = elements,
                     countryCode = countryCode
                 )
+            } catch(e: CancellationException) {
+                throw e
             } catch(e: Exception) {
                 e.printStackTrace()
                 State.Error(e.toString())
+            }
+
+            if(activeCountryCode == countryCode) {
+                states[index] = nextState
+                if(prefetchNext && nextState is State.Done && index + 1 < Topics.entries.size) {
+                    updatePage(countryCode, index + 1, prefetchNext = false)
+                }
             }
         }
     }

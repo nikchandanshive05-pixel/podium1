@@ -16,11 +16,15 @@ import app.podiumpodcasts.podium.manager.AddPodcastResult
 import app.podiumpodcasts.podium.manager.PodcastManager
 import app.podiumpodcasts.podium.utils.rss.toPodcast
 import app.podiumpodcasts.podium.utils.rss.toPodcastEpisode
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 interface AddPodcastState {
-    open class Idle() : AddPodcastState
-    open class Loading() : AddPodcastState
+    data object Idle : AddPodcastState
+    data object Loading : AddPodcastState
     open class Preview(
         val imageUrl: String,
         val podcast: PodcastModel,
@@ -49,24 +53,35 @@ class AddPodcastViewModel(
     val fetchPodcastClient = FetchPodcastClient()
     val applePodcastClient = ApplePodcastClient()
 
-    var state by mutableStateOf<AddPodcastState>(AddPodcastState.Idle())
+    var state by mutableStateOf<AddPodcastState>(AddPodcastState.Idle)
 
     var origin by mutableStateOf("")
     var seedColor by mutableStateOf<Color?>(null)
 
+    private var fetchJob: Job? = null
+
     fun fetchRssPodcast() {
-        viewModelScope.launch {
-            state = AddPodcastState.Loading()
+        val targetOrigin = origin.trim()
+        if(targetOrigin.isBlank()) return
+        origin = targetOrigin
+
+        fetchJob?.cancel()
+        fetchJob = viewModelScope.launch {
+            state = AddPodcastState.Loading
 
             try {
-                val response = fetchPodcastClient.fetchNoCache(origin)
+                val response = fetchPodcastClient.fetchNoCache(targetOrigin)
 
                 if(response !is FetchPodcastClientResult.Success)
                     throw Exception(response.toString())
 
-                val podcast = response.rssChannel.toPodcast(origin, response.fileSize, null)
-                val episodes =
-                    response.rssChannel.items.map { it.toPodcastEpisode(podcast = podcast) }
+                val (podcast, episodes) = withContext(Dispatchers.Default) {
+                    val parsedPodcast =
+                        response.rssChannel.toPodcast(targetOrigin, response.fileSize, null)
+                    val parsedEpisodes =
+                        response.rssChannel.items.map { it.toPodcastEpisode(podcast = parsedPodcast) }
+                    parsedPodcast to parsedEpisodes
+                }
 
                 seedColor = null
                 state = AddPodcastState.Preview(
@@ -74,6 +89,8 @@ class AddPodcastViewModel(
                     podcast = podcast,
                     episodes = episodes
                 )
+            } catch(e: CancellationException) {
+                throw e
             } catch(e: Exception) {
                 e.printStackTrace()
                 state = AddPodcastState.Error(

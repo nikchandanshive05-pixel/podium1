@@ -2,6 +2,8 @@ package app.podiumpodcasts.podium.api.db.dao
 
 import androidx.paging.PagingSource
 import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import app.podiumpodcasts.podium.api.db.model.PodcastEpisodePlayStateBundle
 import app.podiumpodcasts.podium.api.db.model.PodcastEpisodePlayStateModel
@@ -15,6 +17,9 @@ interface PodcastEpisodePlayStateDao {
 
     @Query("INSERT INTO podcastEpisodePlayState (episodeId, state, played, lastUpdate) VALUES (:episodeId, 0, 0, 0)")
     suspend fun initState(episodeId: String)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun initStates(states: List<PodcastEpisodePlayStateModel>)
 
     @Query("UPDATE podcastEpisodePlayState SET state = :state, lastUpdate = :lastUpdate WHERE episodeId=:episodeId")
     suspend fun saveState(

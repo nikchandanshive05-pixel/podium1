@@ -161,7 +161,10 @@ private fun BoxScope.SearchContent(
                     contentPadding = PaddingValues(16.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly
                 ) {
-                    items(state.result.size) {
+                    items(
+                        count = state.result.size,
+                        key = { state.result[it].fetchUrl }
+                    ) {
                         val podcast = state.result[it]
 
                         PodcastPreviewCard(

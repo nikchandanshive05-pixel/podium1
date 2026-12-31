@@ -77,7 +77,7 @@ fun AddPodcastView(
 
     LaunchedEffect(predefinedUrl) {
         if(predefinedUrl == null) return@LaunchedEffect
-        vm.state = AddPodcastState.Loading()
+        vm.state = AddPodcastState.Loading
 
         scope.launch {
             if(predefinedUrl.startsWith("itunes-lookup:")) {

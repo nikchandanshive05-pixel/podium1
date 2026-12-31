@@ -1,15 +1,17 @@
 package app.podiumpodcasts.podium.api.rss
 
+import app.podiumpodcasts.podium.api.NetworkClient
 import com.prof18.rssparser.RssParser
 import com.prof18.rssparser.model.RssChannel
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
-import io.ktor.client.request.head
 import io.ktor.client.request.header
 import io.ktor.client.statement.bodyAsBytes
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 interface FetchPodcastClientResult {
     data class Success(
@@ -28,7 +30,7 @@ interface FetchPodcastClientResult {
 }
 
 class FetchPodcastClient(
-    val client: HttpClient = sharedHttpClient
+    val client: HttpClient = NetworkClient.baseKtorClient
 ) {
     suspend fun fetch(
         origin: String,
@@ -37,32 +39,12 @@ class FetchPodcastClient(
         contentLength: String
     ): FetchPodcastClientResult {
         try {
-            val headRequest = client.head(origin) {
-                header(HttpHeaders.AcceptEncoding, "identity")
-                header(HttpHeaders.IfNoneMatch, eTag)
-                header(HttpHeaders.IfModifiedSince, lastModified)
-            }
-
-            val newContentLength = headRequest.headers[HttpHeaders.ContentLength]
-            if(contentLength == newContentLength)
-                if(newContentLength.length > 2) return FetchPodcastClientResult.Unchanged("content-length equal, $newContentLength")
-
-            when(headRequest.status) {
-                HttpStatusCode.OK -> {
-                    return get(
-                        origin = origin,
-                        lastModified = lastModified,
-                        eTag = eTag,
-                        newContentLength = newContentLength
-                    )
-                }
-
-                HttpStatusCode.NotModified -> {
-                    return FetchPodcastClientResult.Unchanged("ETAG or LAST-MODIFIED head")
-                }
-            }
-
-            throw Exception("UNHANDLED STATUS CODE ${headRequest.status}")
+            return get(
+                origin = origin,
+                lastModified = lastModified.takeIf { it.isNotBlank() },
+                eTag = eTag.takeIf { it.isNotBlank() },
+                previousContentLength = contentLength.takeIf { it.isNotBlank() }
+            )
         } catch(e: CancellationException) {
             throw e
         } catch(e: Exception) {
@@ -75,33 +57,41 @@ class FetchPodcastClient(
         origin: String,
         lastModified: String? = null,
         eTag: String? = null,
-        newContentLength: String? = null
+        previousContentLength: String? = null
     ): FetchPodcastClientResult {
         val response = client.get(origin) {
-            header(HttpHeaders.IfNoneMatch, eTag)
-            header(HttpHeaders.IfModifiedSince, lastModified)
+            eTag?.let { header(HttpHeaders.IfNoneMatch, it) }
+            lastModified?.let { header(HttpHeaders.IfModifiedSince, it) }
+        }
+
+        if(response.status == HttpStatusCode.NotModified) {
+            return FetchPodcastClientResult.Unchanged("ETAG or LAST-MODIFIED get")
+        }
+
+        if(response.status != HttpStatusCode.OK) {
+            throw Exception("UNHANDLED STATUS CODE ${response.status}")
+        }
+
+        val newContentLength = response.headers[HttpHeaders.ContentLength]
+        if(previousContentLength != null &&
+            previousContentLength == newContentLength &&
+            newContentLength.length > 2
+        ) {
+            return FetchPodcastClientResult.Unchanged("content-length equal, $newContentLength")
         }
 
         val bytes = response.bodyAsBytes()
-        val string = bytes.decodeToString()
-
-        when(response.status) {
-            HttpStatusCode.OK -> {
-                return FetchPodcastClientResult.Success(
-                    rssChannel = RssParser().parse(string),
-                    fileSize = bytes.size.toLong(),
-                    eTag = response.headers[HttpHeaders.ETag] ?: "",
-                    lastModified = response.headers[HttpHeaders.LastModified] ?: "",
-                    contentLength = newContentLength ?: ""
-                )
-            }
-
-            HttpStatusCode.NotModified -> {
-                return FetchPodcastClientResult.Unchanged("ETAG or LAST-MODIFIED get")
-            }
+        val rssChannel = withContext(Dispatchers.Default) {
+            RssParser().parse(bytes.decodeToString())
         }
 
-        throw Exception("UNHANDLED STATUS CODE ${response.status}")
+        return FetchPodcastClientResult.Success(
+            rssChannel = rssChannel,
+            fileSize = bytes.size.toLong(),
+            eTag = response.headers[HttpHeaders.ETag] ?: "",
+            lastModified = response.headers[HttpHeaders.LastModified] ?: "",
+            contentLength = newContentLength ?: ""
+        )
     }
 
     suspend fun fetchNoCache(
@@ -117,10 +107,6 @@ class FetchPodcastClient(
             e.printStackTrace()
             FetchPodcastClientResult.Failure(e)
         }
-    }
-
-    companion object {
-        private val sharedHttpClient = HttpClient { }
     }
 
 }

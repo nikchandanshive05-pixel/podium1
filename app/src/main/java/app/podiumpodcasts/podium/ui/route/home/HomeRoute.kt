@@ -108,20 +108,6 @@ fun HomeRoute(
     val newEpisodesPager = newEpisodesVm.newEpisodes.collectAsLazyPagingItems()
     val locallyAvailablePager = locallyAvailableVm.locallyAvailable.collectAsLazyPagingItems()
 
-    val loaded = remember { mutableStateOf(false) }
-    LaunchedEffect(
-        subscriptionsPager.loadState.isIdle,
-        continuePlayingPager.loadState.isIdle,
-        newEpisodesPager.loadState.isIdle,
-        locallyAvailablePager.loadState.isIdle
-    ) {
-        if(!subscriptionsPager.loadState.isIdle) return@LaunchedEffect
-        if(!continuePlayingPager.loadState.isIdle) return@LaunchedEffect
-        if(!newEpisodesPager.loadState.isIdle) return@LaunchedEffect
-        if(!locallyAvailablePager.loadState.isIdle) return@LaunchedEffect
-        loaded.value = true
-    }
-
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     val listState = rememberLazyListState()
@@ -229,7 +215,7 @@ fun HomeRoute(
                     Box(
                         Modifier.fillMaxSize()
                     ) {
-                        if(loaded.value) LazyColumn(
+                        LazyColumn(
                             modifier = Modifier.fillMaxSize(),
                             state = listState
                         ) {
@@ -241,7 +227,10 @@ fun HomeRoute(
                                     title = stringResource(R.string.route_subscriptions),
                                     onClickExpand = { onClickSubscriptions() }
                                 ) {
-                                    items(subscriptionsPager.itemCount) {
+                                    items(
+                                        count = subscriptionsPager.itemCount,
+                                        key = { subscriptionsPager.peek(it)?.podcast?.origin ?: "sub_$it" }
+                                    ) {
                                         val bundle = subscriptionsPager[it]
                                             ?: return@items
 
@@ -272,6 +261,14 @@ fun HomeRoute(
                                     onClickExpand = { onClickContinuePlaying() }
                                 ) {
                                     val backgroundColor = MaterialTheme.colorScheme.background
+                                    val fadeBrush = remember(backgroundColor) {
+                                        Brush.verticalGradient(
+                                            listOf(
+                                                Color.Transparent,
+                                                backgroundColor
+                                            )
+                                        )
+                                    }
 
                                     val count = continuePlayingPager.itemCount.coerceAtMost(2)
 
@@ -281,14 +278,7 @@ fun HomeRoute(
                                             .drawWithContent {
                                                 drawContent()
 
-                                                if(continuePlayingPager.itemCount > 2) drawRect(
-                                                    Brush.verticalGradient(
-                                                        listOf(
-                                                            Color.Transparent,
-                                                            backgroundColor
-                                                        )
-                                                    )
-                                                )
+                                                if(continuePlayingPager.itemCount > 2) drawRect(fadeBrush)
                                             },
                                         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
                                     ) {
@@ -332,6 +322,14 @@ fun HomeRoute(
                                     onClickExpand = { onClickNewEpisodes() }
                                 ) {
                                     val backgroundColor = MaterialTheme.colorScheme.background
+                                    val fadeBrush = remember(backgroundColor) {
+                                        Brush.verticalGradient(
+                                            listOf(
+                                                Color.Transparent,
+                                                backgroundColor
+                                            )
+                                        )
+                                    }
 
                                     val count = newEpisodesPager.itemCount.coerceAtMost(2)
 
@@ -341,14 +339,7 @@ fun HomeRoute(
                                             .drawWithContent {
                                                 drawContent()
 
-                                                if(newEpisodesPager.itemCount > 2) drawRect(
-                                                    Brush.verticalGradient(
-                                                        listOf(
-                                                            Color.Transparent,
-                                                            backgroundColor
-                                                        )
-                                                    )
-                                                )
+                                                if(newEpisodesPager.itemCount > 2) drawRect(fadeBrush)
                                             },
                                         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
                                     ) {
@@ -384,7 +375,10 @@ fun HomeRoute(
                                     title = stringResource(R.string.route_locally_available),
                                     onClickExpand = { onClickLocallyAvailable() }
                                 ) {
-                                    items(locallyAvailablePager.itemCount) {
+                                    items(
+                                        count = locallyAvailablePager.itemCount,
+                                        key = { locallyAvailablePager.peek(it)?.origin ?: "local_$it" }
+                                    ) {
                                         val podcast = locallyAvailablePager[it]
                                             ?: return@items
 

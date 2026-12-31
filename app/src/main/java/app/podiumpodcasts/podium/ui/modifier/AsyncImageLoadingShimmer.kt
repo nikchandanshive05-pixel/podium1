@@ -10,9 +10,8 @@ import com.valentinilk.shimmer.shimmer
 
 class AsyncImageLoadingShimmerState() {
     var loadingState by mutableStateOf<State>(State.Loading(painter = null))
-    fun onState(): (State) -> Unit {
-        return { loadingState = it }
-    }
+    private val stateListener: (State) -> Unit = { loadingState = it }
+    fun onState(): (State) -> Unit = stateListener
 }
 
 @Composable

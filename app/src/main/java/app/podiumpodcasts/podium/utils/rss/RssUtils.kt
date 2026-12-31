@@ -30,18 +30,24 @@ fun RssChannel.toPodcast(
     )
 }
 
-fun RssItem.toPodcastEpisode(
-    podcast: PodcastModel,
-    new: Boolean = false
-): PodcastEpisodeModel {
+fun RssItem.computeEpisodeId(origin: String): String {
     val audioUrl = audio ?: video ?: ""
     val episodeIdentifier = guid?.takeIf { it.isNotBlank() }
         ?: link?.takeIf { it.isNotBlank() }
         ?: audioUrl.takeIf { it.isNotBlank() }
         ?: "${title.orEmpty()}\u0000${pubDate.orEmpty()}\u0000$audioUrl".sha256()
 
+    return "$origin:$episodeIdentifier"
+}
+
+fun RssItem.toPodcastEpisode(
+    podcast: PodcastModel,
+    new: Boolean = false
+): PodcastEpisodeModel {
+    val audioUrl = audio ?: video ?: ""
+
     return PodcastEpisodeModel(
-        id = "${podcast.origin}:$episodeIdentifier",
+        id = computeEpisodeId(podcast.origin),
         guid = guid ?: "",
         origin = podcast.origin,
         link = link ?: "",

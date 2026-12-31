@@ -228,18 +228,24 @@ class MediaPlayerViewModel : ViewModel() {
     fun getProgressState(): MutableState<Float> {
         val progressState = remember { mutableFloatStateOf(0f) }
 
-        LaunchedEffect(lastProgressUpdate) {
-            while(true) {
-                val difference = System.currentTimeMillis() - lastProgressUpdate
-                val realCurrentPosition = if(isPlaying) {
-                    currentPosition + (difference * speed)
+        LaunchedEffect(lastProgressUpdate, isPlaying, currentPosition, currentDuration, speed) {
+            fun computeProgress(): Float {
+                val difference = if(isPlaying) {
+                    (System.currentTimeMillis() - lastProgressUpdate).coerceAtLeast(0L)
                 } else {
-                    currentPosition
+                    0L
                 }
+                val realCurrentPosition = currentPosition + (difference * speed)
+                return (realCurrentPosition.toFloat() / currentDuration.coerceAtLeast(1L))
+                    .coerceIn(0f, 1f)
+            }
 
-                progressState.value = realCurrentPosition.toFloat() / currentDuration
+            progressState.value = computeProgress()
+            if(!isPlaying) return@LaunchedEffect
 
+            while(true) {
                 delay(100)
+                progressState.value = computeProgress()
             }
         }
 
@@ -254,12 +260,15 @@ class MediaPlayerViewModel : ViewModel() {
         val sleepTimerState = remember { mutableStateOf<Int?>(null) }
 
         LaunchedEffect(sleepTimerTrigger) {
-            while(true) {
-                sleepTimerState.value = sleepTimerTrigger?.let { unixMillis ->
-                    val diff = unixMillis - System.currentTimeMillis()
-                    ((diff / 1000L) / 60f).roundToInt()
-                }
+            val trigger = sleepTimerTrigger
+            if(trigger == null) {
+                sleepTimerState.value = null
+                return@LaunchedEffect
+            }
 
+            while(true) {
+                val diff = trigger - System.currentTimeMillis()
+                sleepTimerState.value = ((diff / 1000L) / 60f).roundToInt()
                 delay(1000 * 30)
             }
         }
@@ -269,8 +278,8 @@ class MediaPlayerViewModel : ViewModel() {
 
     fun syncQueue() {
         mediaController?.let { mediaController ->
-            queue.clear()
-            queueIndex.clear()
+            val newQueue = ArrayList<String>()
+            val newQueueIndex = ArrayList<Int>()
 
             repeat(mediaController.mediaItemCount) { index ->
                 if(mediaController.currentMediaItemIndex >= index) return@repeat
@@ -278,18 +287,30 @@ class MediaPlayerViewModel : ViewModel() {
                 val mediaItem = mediaController.getMediaItemAt(index)
                 mediaItem.mediaMetadata.extras?.getString(MediaMetadataExtra.EPISODE_ID.name)
                     ?.let { episodeId ->
-                        queue.add(episodeId)
-                        queueIndex.add(index)
+                        newQueue.add(episodeId)
+                        newQueueIndex.add(index)
                     }
+            }
+
+            if(queue != newQueue) {
+                queue.clear()
+                queue.addAll(newQueue)
+            }
+            if(queueIndex != newQueueIndex) {
+                queueIndex.clear()
+                queueIndex.addAll(newQueueIndex)
             }
         }
     }
 
     @Composable
     fun rememberMediaItemAt(index: Int): MediaItem? {
-        var mediaItem by remember { mutableStateOf<MediaItem?>(null) }
-        LaunchedEffect(queueIndex.toList()) {
-            mediaItem = mediaController?.getMediaItemAt(index)
+        var mediaItem by remember(index) { mutableStateOf<MediaItem?>(null) }
+        val queueSize = queueIndex.size
+        LaunchedEffect(index, queueSize) {
+            mediaItem = mediaController?.let { controller ->
+                if(index in 0 until controller.mediaItemCount) controller.getMediaItemAt(index) else null
+            }
         }
 
         return mediaItem
@@ -305,7 +326,14 @@ class MediaPlayerViewModel : ViewModel() {
             this@MediaPlayerViewModel.currentDuration = player.duration.coerceAtLeast(1L)
             this@MediaPlayerViewModel.currentPosition = player.currentPosition
             this@MediaPlayerViewModel.lastProgressUpdate = System.currentTimeMillis()
-            this@MediaPlayerViewModel.updateSleepTimer()
+            if(events.containsAny(
+                    Player.EVENT_PLAYBACK_STATE_CHANGED,
+                    Player.EVENT_IS_PLAYING_CHANGED,
+                    Player.EVENT_MEDIA_ITEM_TRANSITION
+                )
+            ) {
+                this@MediaPlayerViewModel.updateSleepTimer()
+            }
             super.onEvents(player, events)
         }
 
