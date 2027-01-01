@@ -33,8 +33,6 @@ import com.materialkolor.ktx.themeColorOrNull
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
@@ -58,7 +56,7 @@ class PodcastDetailViewModel(
 
     val searchFilterOrderBarState = PodcastSearchFilterOrderBarState()
 
-    @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
+    @OptIn(ExperimentalCoroutinesApi::class)
     val episodePager =
         snapshotFlow {
             QueryBundle(
@@ -70,7 +68,6 @@ class PodcastDetailViewModel(
             )
         }
             .distinctUntilChanged()
-            .debounce { if(it.search.isNotEmpty()) 200L else 0L }
             .flatMapLatest { q ->
                 Pager(
                     PagingConfig(

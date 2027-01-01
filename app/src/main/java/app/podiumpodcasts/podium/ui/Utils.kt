@@ -122,6 +122,8 @@ fun formatPubDate(
     context: Context,
     pubDate: Long
 ): String {
+    if(pubDate <= 0L) return ""
+
     try {
         val pubDateInstant = Instant.ofEpochSecond(pubDate)
 

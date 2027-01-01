@@ -10,17 +10,20 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.HourglassBottom
+import androidx.compose.material.icons.rounded.SortByAlpha
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
@@ -48,7 +51,7 @@ private enum class OrderByItems(
         orderBy = PodcastEpisodesOrderBy.DATE
     ),
     TITLE(
-        icon = Icons.Rounded.AccessTime,
+        icon = Icons.Rounded.SortByAlpha,
         label = R.string.orderby_title,
         orderBy = PodcastEpisodesOrderBy.TITLE
     ),
@@ -77,6 +80,12 @@ fun PodcastOrderBottomSheet(
             }
         }
     ) {
+        Text(
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+            text = "Sort by",
+            style = MaterialTheme.typography.titleMedium
+        )
+
         LazyColumn(
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
@@ -89,9 +98,13 @@ fun PodcastOrderBottomSheet(
                 SegmentedListItem(
                     checked = isChecked,
                     onCheckedChange = {
-                        state.orderBy.value = when(isChecked) {
-                            true -> PodcastEpisodesOrderBy.DATE
-                            false -> item.orderBy
+                        if(isChecked) {
+                            state.order.value = when(state.order.value) {
+                                PodcastEpisodesOrder.ASCENDING -> PodcastEpisodesOrder.DESCENDING
+                                PodcastEpisodesOrder.DESCENDING -> PodcastEpisodesOrder.ASCENDING
+                            }
+                        } else {
+                            state.orderBy.value = item.orderBy
                         }
                     },
 

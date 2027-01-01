@@ -94,6 +94,7 @@ class MediaPlayerViewModel : ViewModel() {
 
     val queue = mutableStateListOf<String>()
     val queueIndex = mutableStateListOf<Int>()
+    val queueItems = mutableStateListOf<MediaItem>()
 
     val canResumeCurrentEpisode: Boolean
         get() {
@@ -348,6 +349,7 @@ class MediaPlayerViewModel : ViewModel() {
         mediaController?.let { mediaController ->
             val newQueue = ArrayList<String>()
             val newQueueIndex = ArrayList<Int>()
+            val newQueueItems = ArrayList<MediaItem>()
 
             repeat(mediaController.mediaItemCount) { index ->
                 if(mediaController.currentMediaItemIndex >= index) return@repeat
@@ -357,8 +359,13 @@ class MediaPlayerViewModel : ViewModel() {
                     ?.let { episodeId ->
                         newQueue.add(episodeId)
                         newQueueIndex.add(index)
+                        newQueueItems.add(mediaItem)
                     }
             }
+
+            val itemsChanged = queue != newQueue ||
+                queueItems.size != newQueueItems.size ||
+                queueItems.indices.any { queueItems[it].mediaId != newQueueItems[it].mediaId }
 
             if(queue != newQueue) {
                 queue.clear()
@@ -367,6 +374,10 @@ class MediaPlayerViewModel : ViewModel() {
             if(queueIndex != newQueueIndex) {
                 queueIndex.clear()
                 queueIndex.addAll(newQueueIndex)
+            }
+            if(itemsChanged) {
+                queueItems.clear()
+                queueItems.addAll(newQueueItems)
             }
         }
     }

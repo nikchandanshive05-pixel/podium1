@@ -77,6 +77,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -180,7 +181,20 @@ fun PodcastDetailView(
                     PodiumSnackbarHost(vm.snackbarHostState)
                 },
                 topBar = {
+                    val scrimColor = MaterialTheme.colorScheme.surfaceContainer
                     TopAppBar(
+                        modifier = Modifier.drawBehind {
+                            val firstIndex = vm.lazyListState.firstVisibleItemIndex
+                            val alpha = if(firstIndex > 0) {
+                                0.92f
+                            } else {
+                                (vm.lazyListState.firstVisibleItemScrollOffset / 300f)
+                                    .coerceIn(0f, 0.92f)
+                            }
+                            if(alpha > 0f) {
+                                drawRect(scrimColor.copy(alpha = alpha))
+                            }
+                        },
                         navigationIcon = {
                             BackButton {
                                 onBack()

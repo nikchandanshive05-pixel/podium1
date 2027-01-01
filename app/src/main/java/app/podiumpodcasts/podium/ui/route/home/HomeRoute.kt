@@ -59,19 +59,14 @@ import app.podiumpodcasts.podium.api.db.model.PodcastEpisodeModel
 import app.podiumpodcasts.podium.background.work.PodcastUpdateWork
 import app.podiumpodcasts.podium.ui.component.layout.InfoLayout
 import app.podiumpodcasts.podium.ui.component.layout.Section
-import app.podiumpodcasts.podium.ui.component.layout.SectionCarousel
 import app.podiumpodcasts.podium.ui.component.media.FloatingMediaPlayerSpacer
-import app.podiumpodcasts.podium.ui.component.model.PodcastCard
-import app.podiumpodcasts.podium.ui.component.model.SubscriptionCard
 import app.podiumpodcasts.podium.ui.component.model.episode.PodcastEpisodeListItem
 import app.podiumpodcasts.podium.ui.helper.LocalDatabase
 import app.podiumpodcasts.podium.ui.helper.LocalSettingsRepository
 import app.podiumpodcasts.podium.ui.helper.PagerScaffold
 import app.podiumpodcasts.podium.ui.theme.Typography
 import app.podiumpodcasts.podium.ui.vm.home.ContinuePlayingViewModel
-import app.podiumpodcasts.podium.ui.vm.home.LocallyAvailableViewModel
 import app.podiumpodcasts.podium.ui.vm.home.NewEpisodesViewModel
-import app.podiumpodcasts.podium.ui.vm.home.SubscriptionsViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -110,15 +105,11 @@ fun HomeRoute(
     val disableApplePodcastsApi = settingsRepository.privacy.disableApplePodcastsApi
         .collectAsState(false)
 
-    val subscriptionsVm = viewModel { SubscriptionsViewModel(db) }
     val continuePlayingVm = viewModel { ContinuePlayingViewModel(db) }
     val newEpisodesVm = viewModel { NewEpisodesViewModel(db) }
-    val locallyAvailableVm = viewModel { LocallyAvailableViewModel(db) }
 
-    val subscriptionsPager = subscriptionsVm.subscriptions.collectAsLazyPagingItems()
     val continuePlayingPager = continuePlayingVm.continuePlaying.collectAsLazyPagingItems()
     val newEpisodesPager = newEpisodesVm.newEpisodes.collectAsLazyPagingItems()
-    val locallyAvailablePager = locallyAvailableVm.locallyAvailable.collectAsLazyPagingItems()
 
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
@@ -177,10 +168,8 @@ fun HomeRoute(
                     .fillMaxSize()
             ) {
                 PagerScaffold(
-                    subscriptionsPager,
                     continuePlayingPager,
                     newEpisodesPager,
-                    locallyAvailablePager,
                     isEmpty = {
                         InfoLayout(
                             icon = Icons.Rounded.Podcasts,
@@ -241,32 +230,6 @@ fun HomeRoute(
                             modifier = Modifier.fillMaxSize(),
                             state = listState
                         ) {
-                            if(subscriptionsPager.itemCount > 0) item(
-                                key = "SUBSCRIPTIONS"
-                            ) {
-                                SectionCarousel(
-                                    modifier = Modifier.animateItem(),
-                                    title = stringResource(R.string.route_subscriptions),
-                                    onClickExpand = { onClickSubscriptions() }
-                                ) {
-                                    items(
-                                        count = subscriptionsPager.itemCount,
-                                        key = { subscriptionsPager.peek(it)?.podcast?.origin ?: "sub_$it" }
-                                    ) {
-                                        val bundle = subscriptionsPager[it]
-                                            ?: return@items
-
-                                        SubscriptionCard(
-                                            modifier = Modifier.animateItem(),
-                                            bundle = bundle,
-                                            onClick = {
-                                                onClickPodcast(bundle.podcast.origin)
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-
                             if(continuePlayingPager.itemCount > 0) item(
                                 key = "CONTINUE_PLAYING"
                             ) {
@@ -430,32 +393,6 @@ fun HomeRoute(
                                                 }
                                             )
                                         }
-                                    }
-                                }
-                            }
-
-                            if(locallyAvailablePager.itemCount > 0) item(
-                                key = "LOCALLY_AVAILABLE"
-                            ) {
-                                SectionCarousel(
-                                    modifier = Modifier.animateItem(),
-                                    title = stringResource(R.string.route_locally_available),
-                                    onClickExpand = { onClickLocallyAvailable() }
-                                ) {
-                                    items(
-                                        count = locallyAvailablePager.itemCount,
-                                        key = { locallyAvailablePager.peek(it)?.origin ?: "local_$it" }
-                                    ) {
-                                        val podcast = locallyAvailablePager[it]
-                                            ?: return@items
-
-                                        PodcastCard(
-                                            modifier = Modifier.animateItem(),
-                                            podcast = podcast,
-                                            onClick = {
-                                                onClickPodcast(podcast.origin)
-                                            }
-                                        )
                                     }
                                 }
                             }

@@ -52,7 +52,7 @@ data object History : PodiumNavKey(showNavBar = false)
 @Serializable
 data object Downloads : PodiumNavKey(showNavBar = false)
 @Serializable
-data object Subscriptions : PodiumNavKey(showNavBar = false)
+data object Subscriptions : PodiumNavKey()
 @Serializable
 data object ContinuePlaying : PodiumNavKey(showNavBar = false)
 @Serializable

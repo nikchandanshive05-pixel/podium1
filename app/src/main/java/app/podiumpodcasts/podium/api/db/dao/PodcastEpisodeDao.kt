@@ -10,6 +10,7 @@ import androidx.room.Transaction
 import androidx.room.Update
 import androidx.sqlite.db.SimpleSQLiteQuery
 import androidx.sqlite.db.SupportSQLiteQuery
+import app.podiumpodcasts.podium.api.db.model.ListItemModel
 import app.podiumpodcasts.podium.api.db.model.PodcastEpisodeBundle
 import app.podiumpodcasts.podium.api.db.model.PodcastEpisodeDownloadModel
 import app.podiumpodcasts.podium.api.db.model.PodcastEpisodeDownloadState
@@ -53,7 +54,8 @@ interface PodcastEpisodeDao {
         observedEntities = [
             PodcastEpisodeModel::class,
             PodcastEpisodePlayStateModel::class,
-            PodcastEpisodeDownloadModel::class
+            PodcastEpisodeDownloadModel::class,
+            ListItemModel::class
         ]
     )
     fun queryPaged(query: SupportSQLiteQuery): PagingSource<Int, PodcastEpisodeBundle>
@@ -88,7 +90,12 @@ interface PodcastEpisodeDao {
         filter.forEach { builder.append(" AND ${it.condition}") }
         filterNot.forEach { builder.append(" AND NOT( ${it.condition} )") }
 
-        builder.append(" ORDER BY ${orderBy.value} ${order.value}")
+        val orderByClause = when(orderBy) {
+            PodcastEpisodesOrderBy.DATE -> "${orderBy.value} ${order.value}"
+            PodcastEpisodesOrderBy.TITLE -> "${orderBy.value} COLLATE NOCASE ${order.value}, e.pubDate DESC"
+            PodcastEpisodesOrderBy.DURATION -> "CASE WHEN e.duration < 0 THEN 1 ELSE 0 END, e.duration ${order.value}, e.pubDate DESC"
+        }
+        builder.append(" ORDER BY $orderByClause")
         return SimpleSQLiteQuery(builder.toString(), bindArgs.toTypedArray())
     }
 

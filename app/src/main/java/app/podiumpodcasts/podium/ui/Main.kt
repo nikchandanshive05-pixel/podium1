@@ -7,7 +7,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -90,10 +89,9 @@ open class DetailPaneKey : Parcelable {
     ) : DetailPaneKey()
 }
 
-val enterSpec = fadeIn(animationSpec = tween(160)) +
-        scaleIn(initialScale = 0.96f, animationSpec = tween(160))
+val enterSpec = fadeIn(animationSpec = tween(140))
 
-val exitSpec = fadeOut(animationSpec = tween(100))
+val exitSpec = fadeOut(animationSpec = tween(90))
 
 
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")

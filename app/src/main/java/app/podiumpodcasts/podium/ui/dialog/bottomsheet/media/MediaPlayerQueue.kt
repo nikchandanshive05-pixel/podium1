@@ -61,8 +61,8 @@ fun MediaPlayerQueueBottomSheet(
         skipPartiallyExpanded = true
     )
 
-    LaunchedEffect(vm.queueIndex.toList()) {
-        if(vm.queueIndex.isNotEmpty()) return@LaunchedEffect
+    LaunchedEffect(vm.queue.size) {
+        if(vm.queue.isNotEmpty()) return@LaunchedEffect
 
         sheetState.hide()
         onDismiss()
@@ -76,6 +76,16 @@ fun MediaPlayerQueueBottomSheet(
             sheetState = sheetState,
             onDismissRequest = onDismiss
         ) {
+            val itemKeys = run {
+                val counts = HashMap<String, Int>()
+                vm.queueItems.mapIndexed { i, mediaItem ->
+                    val base = mediaItem.mediaId.ifEmpty { vm.queue.getOrNull(i) ?: "item" }
+                    val occurrence = counts.getOrDefault(base, 0)
+                    counts[base] = occurrence + 1
+                    "${base}_$occurrence"
+                }
+            }
+
             LazyColumn(
                 verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
                 contentPadding = PaddingValues(16.dp)
@@ -116,67 +126,64 @@ fun MediaPlayerQueueBottomSheet(
                 }
 
                 items(
-                    count = vm.queueIndex.size,
+                    count = vm.queueItems.size,
                     key = { index ->
-                        vm.queueIndex[index]
+                        itemKeys[index]
                     }
                 ) { queueIndexIndex ->
-                    val index = vm.queueIndex[queueIndexIndex]
-                    val mediaItem = vm.rememberMediaItemAt(index)
+                    val mediaItem = vm.queueItems[queueIndexIndex]
 
-                    mediaItem?.let {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            MediaItemListItem(
-                                modifier = Modifier.weight(1f),
-                                mediaItem = mediaItem,
-                                index = queueIndexIndex,
-                                count = vm.queueIndex.size,
-                                onClick = {
-                                    scope.launch {
-                                        sheetState.hide()
-                                        onDismiss()
-                                        onOpenEpisode(
-                                            mediaItem.getOrigin(),
-                                            mediaItem.getEpisodeId()
-                                        )
-                                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        MediaItemListItem(
+                            modifier = Modifier.weight(1f),
+                            mediaItem = mediaItem,
+                            index = queueIndexIndex,
+                            count = vm.queueItems.size,
+                            onClick = {
+                                scope.launch {
+                                    sheetState.hide()
+                                    onDismiss()
+                                    onOpenEpisode(
+                                        mediaItem.getOrigin(),
+                                        mediaItem.getEpisodeId()
+                                    )
                                 }
-                            )
+                            }
+                        )
 
-                            if(vm.queueIndex.size > 1) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally
+                        if(vm.queueItems.size > 1) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                IconButton(
+                                    modifier = Modifier.size(32.dp),
+                                    enabled = queueIndexIndex > 0,
+                                    onClick = {
+                                        vm.moveQueueItem(queueIndexIndex, queueIndexIndex - 1)
+                                    }
                                 ) {
-                                    IconButton(
-                                        modifier = Modifier.size(32.dp),
-                                        enabled = queueIndexIndex > 0,
-                                        onClick = {
-                                            vm.moveQueueItem(queueIndexIndex, queueIndexIndex - 1)
-                                        }
-                                    ) {
-                                        Icon(
-                                            modifier = Modifier.size(20.dp),
-                                            imageVector = Icons.Rounded.KeyboardArrowUp,
-                                            contentDescription = "Move up"
-                                        )
-                                    }
+                                    Icon(
+                                        modifier = Modifier.size(20.dp),
+                                        imageVector = Icons.Rounded.KeyboardArrowUp,
+                                        contentDescription = "Move up"
+                                    )
+                                }
 
-                                    IconButton(
-                                        modifier = Modifier.size(32.dp),
-                                        enabled = queueIndexIndex < vm.queueIndex.lastIndex,
-                                        onClick = {
-                                            vm.moveQueueItem(queueIndexIndex, queueIndexIndex + 1)
-                                        }
-                                    ) {
-                                        Icon(
-                                            modifier = Modifier.size(20.dp),
-                                            imageVector = Icons.Rounded.KeyboardArrowDown,
-                                            contentDescription = "Move down"
-                                        )
+                                IconButton(
+                                    modifier = Modifier.size(32.dp),
+                                    enabled = queueIndexIndex < vm.queueItems.lastIndex,
+                                    onClick = {
+                                        vm.moveQueueItem(queueIndexIndex, queueIndexIndex + 1)
                                     }
+                                ) {
+                                    Icon(
+                                        modifier = Modifier.size(20.dp),
+                                        imageVector = Icons.Rounded.KeyboardArrowDown,
+                                        contentDescription = "Move down"
+                                    )
                                 }
                             }
                         }

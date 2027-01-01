@@ -17,7 +17,7 @@ import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,8 +37,10 @@ fun SwipeableItem(
     endAction: SwipeableItemAction? = null,
     content: @Composable RowScope.() -> Unit
 ) {
-    val resetOnNextDismiss = rememberSaveable { mutableStateOf(false) }
-    val dismissState = rememberSwipeToDismissBoxState()
+    val resetOnNextDismiss = remember { mutableStateOf(false) }
+    val dismissState = rememberSwipeToDismissBoxState(
+        positionalThreshold = { it * 0.50f }
+    )
 
     val action = when(dismissState.dismissDirection) {
         SwipeToDismissBoxValue.StartToEnd -> startAction
@@ -56,6 +58,7 @@ fun SwipeableItem(
         enableDismissFromStartToEnd = startAction != null,
         enableDismissFromEndToStart = endAction != null,
         backgroundContent = {
+            if(dismissState.dismissDirection == SwipeToDismissBoxValue.Settled) return@SwipeToDismissBox
             action ?: return@SwipeToDismissBox
             val style = action.style()
 
