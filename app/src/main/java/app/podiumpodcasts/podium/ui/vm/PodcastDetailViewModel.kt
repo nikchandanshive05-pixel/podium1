@@ -1,6 +1,7 @@
 package app.podiumpodcasts.podium.ui.vm
 
 import android.content.Context
+import android.graphics.Bitmap
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
@@ -25,12 +26,13 @@ import app.podiumpodcasts.podium.background.work.SingularPodcastUpdateWork
 import app.podiumpodcasts.podium.manager.SubscriptionManager
 import app.podiumpodcasts.podium.ui.component.model.podcast.PodcastSearchFilterOrderBarState
 import app.podiumpodcasts.podium.ui.view.model.Destinations
+import coil3.BitmapImage
 import coil3.Image
 import coil3.asDrawable
 import com.materialkolor.ktx.themeColorOrNull
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
@@ -54,7 +56,7 @@ class PodcastDetailViewModel(
 
     val searchFilterOrderBarState = PodcastSearchFilterOrderBarState()
 
-    @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
+    @OptIn(ExperimentalCoroutinesApi::class)
     val episodePager =
         snapshotFlow {
             QueryBundle(
@@ -67,7 +69,13 @@ class PodcastDetailViewModel(
         }
             .distinctUntilChanged()
             .flatMapLatest { q ->
-                Pager(PagingConfig(pageSize = 15)) {
+                Pager(
+                    PagingConfig(
+                        pageSize = 20,
+                        initialLoadSize = 40,
+                        prefetchDistance = 10
+                    )
+                ) {
                     val query = db.podcastEpisodes().buildQuery(
                         origin = podcast.origin,
                         searchQuery = q.search,
@@ -96,9 +104,18 @@ class PodcastDetailViewModel(
     val snackbarHostState = SnackbarHostState()
 
     fun updatePodcast(context: Context, podcast: PodcastModel) {
+        if (isRefreshing) return
         viewModelScope.launch {
-            SingularPodcastUpdateWork(context, db)
-                .doWork(podcast)
+            isRefreshing = true
+            try {
+                SingularPodcastUpdateWork(context, db)
+                    .doWork(podcast)
+            } catch(e: Exception) {
+                if(e is CancellationException) throw e
+                e.printStackTrace()
+            } finally {
+                isRefreshing = false
+            }
         }
     }
 
@@ -132,23 +149,38 @@ class PodcastDetailViewModel(
 
     fun subscribe() {
         viewModelScope.launch {
-            subscriptionManager.subscribe(podcast.origin)
+            try {
+                subscriptionManager.subscribe(podcast.origin)
+            } catch(e: Exception) {
+                if(e is CancellationException) throw e
+                e.printStackTrace()
+            }
         }
     }
 
     fun unsubscribe() {
         viewModelScope.launch {
-            subscriptionManager.unsubscribe(podcast.origin)
+            try {
+                subscriptionManager.unsubscribe(podcast.origin)
+            } catch(e: Exception) {
+                if(e is CancellationException) throw e
+                e.printStackTrace()
+            }
         }
     }
 
     fun deletePodcast() {
         viewModelScope.launch {
-            if(db.podcastSubscriptions().getSync(podcast.origin) != null) {
-                subscriptionManager.unsubscribe(podcast.origin)
-            }
+            try {
+                if(db.podcastSubscriptions().getSync(podcast.origin) != null) {
+                    subscriptionManager.unsubscribe(podcast.origin)
+                }
 
-            db.podcasts().delete(podcast)
+                db.podcasts().delete(podcast)
+            } catch(e: Exception) {
+                if(e is CancellationException) throw e
+                e.printStackTrace()
+            }
         }
     }
 
@@ -191,10 +223,26 @@ class PodcastDetailViewModel(
         image: Image
     ) {
         viewModelScope.launch(Dispatchers.IO) {
-            val themeColor = image.asDrawable(context.resources)
-                .toBitmap().asImageBitmap().themeColorOrNull()
+            try {
+                val src = if (image is BitmapImage) {
+                    image.bitmap
+                } else {
+                    image.asDrawable(context.resources).toBitmap()
+                }
+                val soft = if (src.config == Bitmap.Config.HARDWARE) {
+                    src.copy(Bitmap.Config.ARGB_8888, false)
+                } else {
+                    src
+                }
+                val scaled = Bitmap.createScaledBitmap(soft, 64, 64, true)
+                val themeColor = scaled.asImageBitmap().themeColorOrNull()
 
-            db.podcasts().updateImageSeedColor(podcast.origin, themeColor?.toArgb() ?: -1)
+                db.podcasts().updateImageSeedColor(podcast.origin, themeColor?.toArgb() ?: -1)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
         }
     }
 

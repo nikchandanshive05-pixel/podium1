@@ -40,7 +40,7 @@ fun SettingsPane(
 
     onClose: () -> Unit
 ) {
-    BackHandler {
+    BackHandler(enabled = showBackButton) {
         onClose()
     }
 

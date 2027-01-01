@@ -8,10 +8,12 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.ui.NavDisplay
+import app.podiumpodcasts.podium.R
 import app.podiumpodcasts.podium.api.db.model.PodcastEpisodeModel
 import app.podiumpodcasts.podium.ui.DetailPaneKey
 import app.podiumpodcasts.podium.ui.route.add.AddPodcastRoute
@@ -50,7 +52,7 @@ data object History : PodiumNavKey(showNavBar = false)
 @Serializable
 data object Downloads : PodiumNavKey(showNavBar = false)
 @Serializable
-data object Subscriptions : PodiumNavKey(showNavBar = false)
+data object Subscriptions : PodiumNavKey()
 @Serializable
 data object ContinuePlaying : PodiumNavKey(showNavBar = false)
 @Serializable
@@ -250,7 +252,7 @@ fun Navigation(
 
 
                 else -> NavEntry(Unknown) {
-                    Text("Unknown route")
+                    Text(stringResource(R.string.common_error_unknown_route))
                 }
             }
         }

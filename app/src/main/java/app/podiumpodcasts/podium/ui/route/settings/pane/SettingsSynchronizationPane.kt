@@ -23,6 +23,7 @@ import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Password
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -37,12 +38,15 @@ import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -108,6 +112,7 @@ fun SettingsSynchronizationPane(
 
     val username = remember { mutableStateOf("") }
     val password = remember { mutableStateOf("") }
+    var showLogoutDialog by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -127,7 +132,7 @@ fun SettingsSynchronizationPane(
                             Text(
                                 text = stringResource(
                                     R.string.route_settings_synchronization_last_synced,
-                                    remember {
+                                    remember(timestampSubscriptions.value) {
                                         formatPubDate(
                                             context,
                                             timestampSubscriptions.value
@@ -282,9 +287,7 @@ fun SettingsSynchronizationPane(
                                 modifier = Modifier.fillMaxWidth(),
                                 shapes = ButtonDefaults.shapes(),
                                 onClick = {
-                                    scope.launch {
-                                        syncVm.resetAuth()
-                                    }
+                                    showLogoutDialog = true
                                 }
                             ) {
                                 Icon(
@@ -425,10 +428,13 @@ fun SettingsSynchronizationPane(
                                 modifier = Modifier.fillMaxWidth(),
                                 shapes = ButtonDefaults.shapes(),
                                 onClick = {
-                                    if(displayType.value == "gpodder") {
-                                        syncVm.gpodderLogin(context, username.value, password.value)
-                                    } else if(displayType.value == "nextcloud") {
-                                        syncVm.nextcloudLogin(context)
+                                    scope.launch {
+                                        vm.repository.sync.setBaseUrl(baseUrl.value.trim())
+                                        if(displayType.value == "gpodder") {
+                                            syncVm.gpodderLogin(context, username.value, password.value)
+                                        } else if(displayType.value == "nextcloud") {
+                                            syncVm.nextcloudLogin(context)
+                                        }
                                     }
                                 }
                             ) {
@@ -497,5 +503,30 @@ fun SettingsSynchronizationPane(
                 ExperimentalBadge()
             }
         }
+    }
+
+    if(showLogoutDialog) {
+        AlertDialog(
+            onDismissRequest = { showLogoutDialog = false },
+            title = { Text("Log out of sync?") },
+            text = { Text("This clears your saved sync credentials and resets sync timestamps. Your local podcasts and episodes will remain intact.") },
+            dismissButton = {
+                TextButton(onClick = { showLogoutDialog = false }) {
+                    Text("Cancel")
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showLogoutDialog = false
+                        scope.launch {
+                            syncVm.resetAuth()
+                        }
+                    }
+                ) {
+                    Text(stringResource(R.string.common_action_logout))
+                }
+            }
+        )
     }
 }

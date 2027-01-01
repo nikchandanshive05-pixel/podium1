@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cloud
@@ -56,6 +56,7 @@ fun DownloadsRoute(
     val pager = remember { vm.downloads }.collectAsLazyPagingItems()
 
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val emptyListState = rememberLazyListState()
 
     Scaffold(
         Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -105,7 +106,7 @@ fun DownloadsRoute(
                     .padding(inset)
                     .fillMaxSize(),
                 state = when(pager.itemCount) {
-                    0 -> LazyListState()
+                    0 -> emptyListState
                     else -> vm.lazyListState
                 },
                 contentPadding = PaddingValues(16.dp),

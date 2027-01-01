@@ -1,6 +1,11 @@
 package app.podiumpodcasts.podium.ui.component.model
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -10,15 +15,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.min
 import app.podiumpodcasts.podium.api.db.model.PodcastModel
 import app.podiumpodcasts.podium.ui.dialog.ShimmerAsyncImage
 import app.podiumpodcasts.podium.ui.theme.Typography
@@ -31,28 +40,56 @@ fun PodcastCard(
     badge: @Composable () -> Unit = { },
     onClick: () -> Unit
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if(isPressed) 0.97f else 1f,
+        label = "podcast_card_scale"
+    )
+    val artworkShape = RoundedCornerShape(16.dp)
+
     Box(
         modifier = modifier,
         contentAlignment = Alignment.Center
     ) {
-        Box {
+        Box(
+            modifier = Modifier.graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+        ) {
             Column(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable { onClick() }
+                    .clip(RoundedCornerShape(16.dp))
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = LocalIndication.current,
+                        onClick = onClick
+                    )
                     .padding(8.dp)
-                    .width(96.dp)
+                    .width(112.dp)
             ) {
-                ShimmerAsyncImage(
-                    modifier = Modifier
-                        .size(96.dp)
-                        .clip(RoundedCornerShape(8.dp)),
+                Surface(
+                    shape = artworkShape,
+                    shadowElevation = 4.dp,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh
+                ) {
+                    ShimmerAsyncImage(
+                        modifier = Modifier
+                            .size(112.dp)
+                            .clip(artworkShape)
+                            .border(
+                                width = 0.5.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant,
+                                shape = artworkShape
+                            ),
 
-                    model = podcast.imageUrl,
-                    contentDescription = null,
+                        model = podcast.imageUrl,
+                        contentDescription = podcast.fetchTitle(),
 
-                    contentScale = ContentScale.Crop
-                )
+                        contentScale = ContentScale.Crop
+                    )
+                }
 
                 Spacer(Modifier.height(8.dp))
 
@@ -70,6 +107,7 @@ fun PodcastCard(
                     minLines = 2,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = Typography.labelMedium
                 )
             }

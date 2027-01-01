@@ -32,6 +32,7 @@ import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,13 +42,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import app.podiumpodcasts.podium.R
 import app.podiumpodcasts.podium.ui.component.common.SwitchableDynamicMaterialExpressiveTheme
 import app.podiumpodcasts.podium.ui.dialog.ShimmerAsyncImage
 import app.podiumpodcasts.podium.ui.helper.LocalSettingsRepository
@@ -104,11 +106,18 @@ fun FloatingMediaPlayer(
                             .padding(start = 32.dp)
                             .widthIn(min = 50.dp, max = FloatingMediaPlayerMaxWidth)
                             .height(FloatingMediaPlayerHeight)
-                            .border(1.dp, MaterialTheme.colorScheme.primary, CircleShape),
+                            .border(
+                                0.75.dp,
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.32f),
+                                CircleShape
+                            ),
                         shape = CircleShape,
+                        elevation = CardDefaults.elevatedCardElevation(
+                            defaultElevation = 10.dp
+                        ),
                         colors = CardDefaults.elevatedCardColors(
-                            containerColor = MaterialTheme.colorScheme.background,
-                            contentColor = MaterialTheme.colorScheme.onBackground
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
+                            contentColor = MaterialTheme.colorScheme.onSurface
                         ),
                         onClick = onClick
                     ) {
@@ -129,16 +138,21 @@ fun FloatingMediaPlayer(
 
                                     false -> {
                                         AnimatedContent(vm.mediaMetadata) { mediaMetadata ->
-                                            ShimmerAsyncImage(
-                                                modifier = Modifier
-                                                    .size(54.dp)
-                                                    .clip(CircleShape),
+                                            Surface(
+                                                modifier = Modifier.size(54.dp),
+                                                shape = CircleShape,
+                                                shadowElevation = 4.dp
+                                            ) {
+                                                ShimmerAsyncImage(
+                                                    modifier = Modifier.fillMaxSize(),
 
-                                                model = mediaMetadata?.artworkUri,
-                                                contentDescription = null,
+                                                    model = mediaMetadata?.artworkUri,
+                                                    contentDescription = mediaMetadata?.title?.toString()
+                                                        ?: stringResource(R.string.common_cover_image),
 
-                                                contentScale = ContentScale.Crop
-                                            )
+                                                    contentScale = ContentScale.Crop
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -154,14 +168,14 @@ fun FloatingMediaPlayer(
                                 AnimatedContent(vm.mediaMetadata) { mediaMetadata ->
                                     Column {
                                         Text(
-                                            text = mediaMetadata?.title.toString(),
+                                            text = mediaMetadata?.title?.toString() ?: "",
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                             style = Typography.titleMediumEmphasized
                                         )
 
                                         Text(
-                                            text = mediaMetadata?.subtitle.toString(),
+                                            text = mediaMetadata?.subtitle?.toString() ?: "",
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                             style = Typography.labelMedium
@@ -197,7 +211,12 @@ fun FloatingMediaPlayer(
                                             true -> Icons.Rounded.Pause
                                             false -> Icons.Rounded.PlayArrow
                                         },
-                                        contentDescription = null
+                                        contentDescription = stringResource(
+                                            when(it) {
+                                                true -> R.string.common_action_pause
+                                                false -> R.string.common_action_play
+                                            }
+                                        )
                                     )
                                 }
                             }

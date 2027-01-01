@@ -12,6 +12,7 @@ import app.podiumpodcasts.podium.background.work.DeleteOldDownloadsWork
 import app.podiumpodcasts.podium.background.work.DeletePlayedDownloadsWork
 import app.podiumpodcasts.podium.background.work.ProcessOrphanDownloadsWork
 import app.podiumpodcasts.podium.manager.DatabaseManager
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import java.util.Calendar
 import java.util.concurrent.TimeUnit
@@ -52,6 +53,8 @@ class NightlyWorker(
             }
 
             Result.success()
+        } catch(e: CancellationException) {
+            throw e
         } catch(e: Exception) {
             e.printStackTrace()
             Result.failure()

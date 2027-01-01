@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <resources>
-    <string name="app_name">podium</string>
+    <string name="app_name">AuraPod</string>
     <string name="app_name_alternative">Podcast\'ler</string>
     <string name="badge_powered_by_apple_podcasts">Apple Podcasts tarafından desteklenmektedir</string>
     <string name="badge_powered_by_apple_podcasts_text">%1$s, Keşfet ve Arama özelliklerini sağlayan birden fazla Apple API\'si kullanır.\n\nAyarlardan Apple API\'lerinin kullanımını devre dışı bırakabilirsin.</string>
@@ -44,6 +44,7 @@
     <string name="common_downloading">İndiriliyor…</string>
     <string name="common_duration">Süre</string>
     <string name="common_episodes">Bölümler</string>
+    <string name="common_error_unknown_route">Bilinmeyen rota</string>
     <string name="common_guid">Kimlik (GUID)</string>
     <string name="common_info">Bilgi</string>
     <string name="common_language_code">Dil kodu</string>
@@ -140,7 +141,7 @@
     <string name="route_settings_appearance_enable_artwork_colors">Kapak görseli renklerini etkinleştir</string>
     <string name="route_settings_appearance_enable_artwork_colors_description">Medya oynatıcı ve podcast detay sayfalarında kapak renklerine dayalı dinamik temayı kullan</string>
     <string name="route_settings_appearance_use_alternative_branding">» Podcast\'ler « markasını kullan</string>
-    <string name="route_settings_appearance_use_alternative_branding_description">podium, bunun yerine » Podcast\'ler « olarak adlandırılacak</string>
+    <string name="route_settings_appearance_use_alternative_branding_description">AuraPod, bunun yerine » Podcast\'ler « olarak adlandırılacak</string>
     <string name="route_settings_background_activity">Arka plan etkinliği</string>
     <string name="route_settings_background_activity_allow_update_while_roaming">Dolaşımdayken (Roaming) podcast\'lerin güncellenmesine izin ver</string>
     <string name="route_settings_background_activity_allow_update_while_roaming_description">Yabancı ağlarda veri kullanmak, operatöründen kaynaklı yüksek dolaşım ücretlerine yol açabilir</string>
@@ -149,7 +150,6 @@
     <string name="route_settings_background_activity_update_frequency_every_hours_mins">her %1$d saat, %2$d dakikada bir</string>
     <string name="route_settings_background_activity_update_frequency_every_min">her %1$d dakikada bir</string>
     <string name="route_settings_background_activity_update_frequency_usage">ayda %1$s</string>
-    <string name="route_settings_database">Veritabanı</string>
     <string name="route_settings_database_export">Veritabanını dışa aktar</string>
     <string name="route_settings_database_export_description">Ayarlar dışındaki tüm verileri yedekle</string>
     <string name="route_settings_database_export_share_title">Veritabanı dışa aktarımını kaydet</string>
@@ -177,12 +177,11 @@
     <string name="route_settings_import_export_export_as_opml_share_title">.opml dışa aktarımını kaydet</string>
     <string name="route_settings_import_export_import_from_opml">.opml\'den içe aktar</string>
     <string name="route_settings_import_export_import_from_opml_description">Podcast\'lerini başka bir podcast uygulamasından taşı</string>
-    <string name="route_settings_player">Oynatıcı</string>
     <string name="route_settings_player_seek_back_increment">Geri sarma süresi</string>
     <string name="route_settings_player_seek_forward_increment">İleri sarma süresi</string>
     <string name="route_settings_privacy">Gizlilik</string>
     <string name="route_settings_privacy_disable_apple_podcasts_api">Apple Podcasts API kullanımını devre dışı bırak</string>
-    <string name="route_settings_privacy_disable_apple_podcasts_api_description">Etkinleştirilirse, podium artık Apple Podcasts API\'sini kullanmayacaktır</string>
+    <string name="route_settings_privacy_disable_apple_podcasts_api_description">Etkinleştirilirse, AuraPod artık Apple Podcasts API\'sini kullanmayacaktır</string>
     <string name="route_settings_roaming_warning_description">Yabancı ağlarda veri kullanmak, operatöründen kaynaklı yüksek dolaşım ücretlerine yol açabilir. Devam etmek istiyor musun?</string>
     <string name="route_settings_roaming_warning_title">Dikkat</string>
     <string name="route_subscriptions">Abonelikler</string>
@@ -226,4 +225,50 @@
     <string name="view_podcast_settings_subscription_enable_automatic_downloads_description">Yeni bölümler otomatik olarak indirilecek</string>
     <string name="view_podcast_settings_subscription_enable_notifications">Bildirimleri etkinleştir</string>
     <string name="view_podcast_settings_subscription_enable_notifications_description">Yeni bölümler yayınlandığında bildirim al</string>
+    <string name="common_action_login">Giriş yap</string>
+    <string name="common_action_logout">Çıkış yap</string>
+    <string name="common_action_scroll_to_top">Başa dön</string>
+    <string name="common_action_undo">Geri al</string>
+    <string name="common_ascending">Artan</string>
+    <string name="common_descending">Azalan</string>
+    <string name="common_experimental">Deneysel</string>
+    <string name="common_filter">Filtrele</string>
+    <string name="common_invalid_credentials">Geçersiz kimlik bilgileri</string>
+    <string name="common_negative">Negatif</string>
+    <string name="common_order_by">Sırala</string>
+    <string name="common_password">Şifre</string>
+    <string name="common_username">Kullanıcı adı</string>
+    <string name="filter_downloaded">İndirilen</string>
+    <string name="filter_downloaded_inverted">İndirilmeyen</string>
+    <string name="filter_favorite">Favori</string>
+    <string name="filter_favorite_inverted">Favori olmayan</string>
+    <string name="filter_new">Yeni</string>
+    <string name="filter_new_inverted">Yeni olmayan</string>
+    <string name="filter_paused">Duraklatılan</string>
+    <string name="filter_paused_inverted">Duraklatılmayan</string>
+    <string name="filter_played">Oynatılan</string>
+    <string name="filter_played_inverted">Oynatılmayan</string>
+    <string name="orderby_date">Tarih</string>
+    <string name="orderby_duration">Süre</string>
+    <string name="orderby_title">Başlık</string>
+    <string name="route_list_empty_text">Bu koleksiyona henüz bölüm veya podcast eklenmedi.</string>
+    <string name="route_list_empty_title">Liste boş</string>
+    <string name="route_podcast_empty_text">Bu podcast henüz hiç bölüm yayınlamadı. Yeni içerikler için daha sonra tekrar kontrol edin.</string>
+    <string name="route_podcast_empty_title">Henüz bölüm yok</string>
+    <string name="route_podcast_search_empty_text">Farklı bir arama deneyin veya filtrelerinizi ayarlayın.</string>
+    <string name="route_podcast_search_empty_title">Eşleşme bulunamadı</string>
+    <string name="route_settings_database_and_backup">Veritabanı ve Yedekleme</string>
+    <string name="route_settings_playback">Oynatma</string>
+    <string name="route_settings_synchronization">Senkronizasyon</string>
+    <string name="route_settings_synchronization_base_url">Temel URL</string>
+    <string name="route_settings_synchronization_enable">Senkronizasyonu etkinleştir</string>
+    <string name="route_settings_synchronization_full_synchronize">Tam senkronizasyon çalıştır</string>
+    <string name="route_settings_synchronization_last_synced">Son senkronizasyon: %1$s</string>
+    <string name="route_settings_synchronization_synchronize_now">Şimdi senkronize et</string>
+    <string name="snackbar_added_to_hear_later">» Daha sonra dinle « listesine eklendi</string>
+    <string name="snackbar_element_deleted">Öğe silindi</string>
+    <string name="snackbar_marked_as_played">Oynatıldı olarak işaretlendi</string>
+    <string name="snackbar_marked_as_seen">Görüldü olarak işaretlendi</string>
+    <string name="snackbar_removed_from_hear_later">» Daha sonra dinle « listesinden kaldırıldı</string>
+    <string name="snackbar_reset_progress">İlerleme sıfırlandı</string>
 </resources>

@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import app.podiumpodcasts.podium.utils.CryptoUtils
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -22,11 +23,14 @@ object SettingsKeys {
     val APPEARANCE_ENABLE_DYNAMIC_COLORS = booleanPreferencesKey("appearance_enable_dynamic_colors")
     val APPEARANCE_USE_ALTERNATIVE_BRANDING =
         booleanPreferencesKey("appearance_use_alternative_branding")
+    val APPEARANCE_THEME_MODE = stringPreferencesKey("appearance_theme_mode")
 
     val BEHAVIOR_PLAYER_PLAYBACK_SPEED =
         floatPreferencesKey("behavior_player_playback_speed")
     val BEHAVIOR_DISCOVER_COUNTRY_CODE =
         stringPreferencesKey("behavior_discover_country_code")
+    val BEHAVIOR_DISCOVER_LANGUAGE =
+        stringPreferencesKey("behavior_discover_language")
     val BEHAVIOR_PLAYER_SEEK_BACK_INCREMENT =
         longPreferencesKey("behavior_player_seek_back_increment")
     val BEHAVIOR_PLAYER_SEEK_FORWARD_INCREMENT =
@@ -60,6 +64,9 @@ object SettingsKeys {
     val DEBUG_ENABLE_UPDATE_NOTIFICATION = booleanPreferencesKey("debug_enable_update_notification")
     val DEBUG_ENABLE_NIGHTLY_NOTIFICATION =
         booleanPreferencesKey("debug_enable_nightly_notification")
+
+    val PLAYBACK_SKIP_SILENCE = booleanPreferencesKey("playback_skip_silence")
+    val PLAYBACK_VOLUME_BOOST = booleanPreferencesKey("playback_volume_boost")
 }
 
 class SettingsRepository(val context: Context) {
@@ -68,6 +75,7 @@ class SettingsRepository(val context: Context) {
 
     val appearance = Appearance()
     val behavior = Behavior()
+    val playback = Playback()
     val sync = Sync()
     val privacy = Privacy()
     val debug = Debug()
@@ -97,8 +105,8 @@ class SettingsRepository(val context: Context) {
             }
 
         suspend fun setUseAlternativeBranding(context: Context, enable: Boolean): Preferences {
-            val default = ComponentName(context.packageName, "${context.packageName}.Default")
-            val alias = ComponentName(context.packageName, "${context.packageName}.Alias")
+            val default = ComponentName(context.packageName, "app.podiumpodcasts.podium.Default")
+            val alias = ComponentName(context.packageName, "app.podiumpodcasts.podium.Alias")
 
             context.packageManager.setComponentEnabledSetting(
                 if(enable) alias else default,
@@ -115,6 +123,15 @@ class SettingsRepository(val context: Context) {
             return dataStore.edit { preferences ->
                 preferences[SettingsKeys.APPEARANCE_USE_ALTERNATIVE_BRANDING] = enable
             }
+        }
+
+        val themeMode: Flow<String> = dataStore.data
+            .map { preferences ->
+                preferences[SettingsKeys.APPEARANCE_THEME_MODE] ?: "SYSTEM"
+            }
+
+        suspend fun setThemeMode(mode: String) = dataStore.edit { preferences ->
+            preferences[SettingsKeys.APPEARANCE_THEME_MODE] = mode
         }
     }
 
@@ -137,6 +154,15 @@ class SettingsRepository(val context: Context) {
 
         suspend fun setDiscoverCountryCode(cc: String) = dataStore.edit { preferences ->
             preferences[SettingsKeys.BEHAVIOR_DISCOVER_COUNTRY_CODE] = cc
+        }
+
+        val discoverLanguage: Flow<String> = dataStore.data
+            .map { preferences ->
+                preferences[SettingsKeys.BEHAVIOR_DISCOVER_LANGUAGE] ?: ""
+            }
+
+        suspend fun setDiscoverLanguage(languageCode: String) = dataStore.edit { preferences ->
+            preferences[SettingsKeys.BEHAVIOR_DISCOVER_LANGUAGE] = languageCode
         }
 
         val playerSeekBackIncrement: Flow<Long> = dataStore.data
@@ -218,6 +244,40 @@ class SettingsRepository(val context: Context) {
         }
     }
 
+    inner class Playback {
+        val skipSilence: Flow<Boolean> = dataStore.data
+            .map { preferences ->
+                preferences[SettingsKeys.PLAYBACK_SKIP_SILENCE] ?: false
+            }
+
+        suspend fun setSkipSilence(enabled: Boolean) = dataStore.edit { preferences ->
+            preferences[SettingsKeys.PLAYBACK_SKIP_SILENCE] = enabled
+        }
+
+        val volumeBoost: Flow<Boolean> = dataStore.data
+            .map { preferences ->
+                preferences[SettingsKeys.PLAYBACK_VOLUME_BOOST] ?: false
+            }
+
+        suspend fun setVolumeBoost(enabled: Boolean) = dataStore.edit { preferences ->
+            preferences[SettingsKeys.PLAYBACK_VOLUME_BOOST] = enabled
+        }
+
+        fun getPodcastSpeed(origin: String): Flow<Float> {
+            val key = floatPreferencesKey("podcast_speed_${origin.hashCode()}")
+            return dataStore.data.map { preferences ->
+                preferences[key] ?: 0f
+            }
+        }
+
+        suspend fun setPodcastSpeed(origin: String, speed: Float) {
+            val key = floatPreferencesKey("podcast_speed_${origin.hashCode()}")
+            dataStore.edit { preferences ->
+                preferences[key] = speed
+            }
+        }
+    }
+
     inner class Sync {
         val enable: Flow<Boolean> = dataStore.data.map { preferences ->
             preferences[SettingsKeys.SYNC_ENABLE] ?: false
@@ -268,19 +328,19 @@ class SettingsRepository(val context: Context) {
         }
 
         val password: Flow<String> = dataStore.data.map { preferences ->
-            preferences[SettingsKeys.SYNC_PASSWORD] ?: ""
+            CryptoUtils.decrypt(preferences[SettingsKeys.SYNC_PASSWORD] ?: "")
         }
 
         suspend fun setPassword(password: String) = dataStore.edit { preferences ->
-            preferences[SettingsKeys.SYNC_PASSWORD] = password
+            preferences[SettingsKeys.SYNC_PASSWORD] = CryptoUtils.encrypt(password)
         }
 
         val auth: Flow<String> = dataStore.data.map { preferences ->
-            preferences[SettingsKeys.SYNC_AUTH] ?: ""
+            CryptoUtils.decrypt(preferences[SettingsKeys.SYNC_AUTH] ?: "")
         }
 
         suspend fun setAuth(auth: String) = dataStore.edit { preferences ->
-            preferences[SettingsKeys.SYNC_AUTH] = auth
+            preferences[SettingsKeys.SYNC_AUTH] = CryptoUtils.encrypt(auth)
         }
 
         val timestampSubscriptions: Flow<Long> = dataStore.data.map { preferences ->

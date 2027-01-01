@@ -20,6 +20,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -57,6 +58,14 @@ fun SettingsBackgroundActivityPane(
     val settingsRepository = LocalSettingsRepository.current
 
     val vm = viewModel { SettingsViewModel(db, settingsRepository) }
+
+    val updatePodcastsIntervalMinutesState =
+        vm.repository.behavior.updatePodcastsIntervalMinutes.collectAsState(60)
+    LaunchedEffect(updatePodcastsIntervalMinutesState.value) {
+        vm.updateUpdatePodcastsIntervalMinutesSlider(
+            updatePodcastsIntervalMinutesState.value
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -122,7 +131,7 @@ fun SettingsBackgroundActivityPane(
                     value = vm.updatePodcastsIntervalMinutesSliderState.floatValue,
                     onValueChange = { vm.updateUpdatePodcastsIntervalMinutesSlider(it) },
                     valueRange = 0f..(UPDATE_PODCASTS_INTERVAL_VALUES.size - 1).toFloat(),
-                    steps = UPDATE_PODCASTS_INTERVAL_VALUES.size - 1,
+                    steps = UPDATE_PODCASTS_INTERVAL_VALUES.size - 2,
 
                     onValueChangeFinished = {
                         scope.launch {

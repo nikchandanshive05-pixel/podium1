@@ -1,5 +1,6 @@
 package app.podiumpodcasts.podium.ui.view.model
 
+import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandIn
@@ -26,14 +27,18 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Label
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.AudioFile
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.RssFeed
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -47,6 +52,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,17 +65,25 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.fromHtml
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import app.podiumpodcasts.podium.R
 import app.podiumpodcasts.podium.api.db.model.PodcastEpisodeBundle
 import app.podiumpodcasts.podium.api.db.model.PodcastModel
 import app.podiumpodcasts.podium.ui.component.DetailsList
 import app.podiumpodcasts.podium.ui.component.DetailsListItemModel
 import app.podiumpodcasts.podium.ui.component.common.BackButton
+import app.podiumpodcasts.podium.ui.component.common.BubbleButton
 import app.podiumpodcasts.podium.ui.component.common.ExpandableText
 import app.podiumpodcasts.podium.ui.component.media.FloatingMediaPlayerSpacer
 import app.podiumpodcasts.podium.ui.component.model.ContentFavoriteButton
@@ -77,11 +91,30 @@ import app.podiumpodcasts.podium.ui.component.model.ContentSaveToListButton
 import app.podiumpodcasts.podium.ui.component.model.episode.PodcastEpisodeDownloadButton
 import app.podiumpodcasts.podium.ui.component.model.episode.PodcastEpisodeMarkAsPlayedButton
 import app.podiumpodcasts.podium.ui.component.model.episode.PodcastEpisodePlayButton
+import app.podiumpodcasts.podium.ui.component.model.episode.PodcastEpisodeQueueButton
 import app.podiumpodcasts.podium.ui.dialog.ShimmerAsyncImage
 import app.podiumpodcasts.podium.ui.formatEpisodePlayTime
 import app.podiumpodcasts.podium.ui.formatPubDate
 import app.podiumpodcasts.podium.ui.theme.Typography
+import app.podiumpodcasts.podium.ui.vm.MediaPlayerViewModel
+import app.podiumpodcasts.podium.utils.shareText
 import dev.chrisbanes.haze.hazeEffect
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+private val TIMESTAMP_REGEX = Regex("\\b(?:(\\d{1,2}):)?(\\d{1,2}):(\\d{2})\\b")
+
+private fun formatTimestampMs(ms: Long): String {
+    val totalSeconds = (ms / 1000L).coerceAtLeast(0L)
+    val hours = totalSeconds / 3600L
+    val minutes = (totalSeconds % 3600L) / 60L
+    val seconds = totalSeconds % 60L
+    return if(hours > 0L) {
+        "%d:%02d:%02d".format(hours, minutes, seconds)
+    } else {
+        "%d:%02d".format(minutes, seconds)
+    }
+}
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -93,7 +126,10 @@ fun PodcastEpisodeDetailView(
     onShowParent: () -> Unit = { },
     onBack: () -> Unit
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val uriHandler = LocalUriHandler.current
+    val mediaPlayerViewModel = viewModel<MediaPlayerViewModel>()
 
     val episode = bundle.episode
 
@@ -108,6 +144,41 @@ fun PodcastEpisodeDetailView(
                     }
                 },
                 actions = {
+                    BubbleButton(
+                        icon = Icons.Rounded.Share,
+                        contentDescription = "Share",
+                        onClick = {
+                            val linkOrAudio = episode.link.ifBlank { episode.audioUrl }
+                            val podcastTitle = parent?.fetchTitle()
+                            val header = if(!podcastTitle.isNullOrBlank()) {
+                                "${episode.title} — $podcastTitle"
+                            } else {
+                                episode.title
+                            }
+                            val timestampSuffix = if(
+                                mediaPlayerViewModel.metadataEpisodeId == episode.id &&
+                                mediaPlayerViewModel.currentPosition > 0L
+                            ) {
+                                " at ${formatTimestampMs(mediaPlayerViewModel.currentPosition)}"
+                            } else {
+                                ""
+                            }
+                            val shareContent = buildString {
+                                append(header)
+                                append(timestampSuffix)
+                                if(linkOrAudio.isNotBlank()) {
+                                    append("\n")
+                                    append(linkOrAudio)
+                                }
+                            }
+                            shareText(
+                                context = context,
+                                text = shareContent,
+                                title = episode.title
+                            )
+                        }
+                    )
+
                     if(showParentLink) FilledIconButton(
                         shapes = IconButtonDefaults.shapes(),
                         colors = IconButtonDefaults.filledIconButtonColors(
@@ -144,7 +215,7 @@ fun PodcastEpisodeDetailView(
                     .hazeEffect(),
 
                 model = episode.imageUrl ?: parent?.imageUrl,
-                contentDescription = null,
+                contentDescription = episode.title,
 
                 contentScale = ContentScale.Crop
             )
@@ -178,7 +249,7 @@ fun PodcastEpisodeDetailView(
                             ),
 
                         model = episode.imageUrl ?: parent?.imageUrl,
-                        contentDescription = null,
+                        contentDescription = episode.title,
 
                         contentScale = ContentScale.Crop
                     )
@@ -280,6 +351,28 @@ fun PodcastEpisodeDetailView(
 
                             Spacer(Modifier.width(8.dp))
 
+                            PodcastEpisodeQueueButton(
+                                bundle = bundle
+                            )
+
+                            if(mediaPlayerViewModel.isPlayerVisible) {
+                                Spacer(Modifier.width(4.dp))
+
+                                FilledTonalIconButton(
+                                    onClick = {
+                                        mediaPlayerViewModel.playNext(context, bundle)
+                                        Toast.makeText(context, "Playing next", Toast.LENGTH_SHORT).show()
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.PlaylistPlay,
+                                        contentDescription = "Play next"
+                                    )
+                                }
+                            }
+
+                            Spacer(Modifier.width(8.dp))
+
                             ContentSaveToListButton(
                                 contentId = episode.id,
                                 isPodcast = false
@@ -301,6 +394,55 @@ fun PodcastEpisodeDetailView(
                             var canExpandDescription by remember { mutableStateOf(false) }
                             var expandDescription by remember { mutableStateOf(false) }
 
+                            val timestampColor = MaterialTheme.colorScheme.primary
+                            val descriptionText = remember(episode.id, episode.description, timestampColor) {
+                                val base = AnnotatedString.fromHtml(
+                                    htmlString = episode.description.replace("\n", "<br>")
+                                )
+                                val matches = TIMESTAMP_REGEX.findAll(base.text).toList()
+                                if(matches.isEmpty()) {
+                                    base
+                                } else {
+                                    buildAnnotatedString {
+                                        append(base)
+                                        matches.forEach { match ->
+                                            val hours = match.groupValues[1].toLongOrNull() ?: 0L
+                                            val minutes = match.groupValues[2].toLongOrNull() ?: return@forEach
+                                            val seconds = match.groupValues[3].toLongOrNull() ?: return@forEach
+                                            if(minutes >= 60L || seconds >= 60L) return@forEach
+                                            val targetMs = (hours * 3600L + minutes * 60L + seconds) * 1000L
+                                            addLink(
+                                                clickable = LinkAnnotation.Clickable(
+                                                    tag = "timestamp_${match.range.first}",
+                                                    styles = TextLinkStyles(
+                                                        style = SpanStyle(
+                                                            color = timestampColor,
+                                                            fontWeight = FontWeight.SemiBold,
+                                                            textDecoration = TextDecoration.Underline
+                                                        )
+                                                    ),
+                                                    linkInteractionListener = {
+                                                        if(mediaPlayerViewModel.metadataEpisodeId == episode.id) {
+                                                            mediaPlayerViewModel.seek(targetMs)
+                                                        } else {
+                                                            mediaPlayerViewModel.play(context, bundle)
+                                                            scope.launch {
+                                                                delay(350)
+                                                                if(mediaPlayerViewModel.metadataEpisodeId == episode.id) {
+                                                                    mediaPlayerViewModel.seek(targetMs)
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                ),
+                                                start = match.range.first,
+                                                end = match.range.last + 1
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
                             Surface(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(16.dp))
@@ -316,17 +458,11 @@ fun PodcastEpisodeDetailView(
                                     AnimatedContent(expandDescription) {
                                         when(it) {
                                             true -> Text(
-                                                text = AnnotatedString.fromHtml(
-                                                    htmlString = episode.description
-                                                        .replace("\n", "<br>")
-                                                )
+                                                text = descriptionText
                                             )
 
                                             false -> Text(
-                                                text = AnnotatedString.fromHtml(
-                                                    htmlString = episode.description
-                                                        .replace("\n", "<br>")
-                                                ),
+                                                text = descriptionText,
                                                 maxLines = 5,
                                                 overflow = TextOverflow.Ellipsis,
                                                 onTextLayout = { result ->

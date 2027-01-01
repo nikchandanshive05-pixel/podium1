@@ -79,7 +79,9 @@ fun PodcastSearchFilterOrderBar(
     }
 
     LaunchedEffect(textValue.value) {
-        delay(300)
+        if(textValue.value.isNotEmpty()) {
+            delay(180)
+        }
         state.searchQuery.value = textValue.value
     }
 

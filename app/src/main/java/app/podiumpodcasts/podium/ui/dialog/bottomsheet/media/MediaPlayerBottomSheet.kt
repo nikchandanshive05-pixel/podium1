@@ -4,6 +4,8 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -67,8 +70,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
@@ -98,6 +104,7 @@ fun MediaPlayerBottomSheet(
     onDismiss: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
     val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
 
     val compactLayout = !windowSizeClass.isHeightAtLeastBreakpoint(500)
@@ -106,23 +113,6 @@ fun MediaPlayerBottomSheet(
     val vm = viewModel<MediaPlayerViewModel>()
 
     val enableArtworkColors = settingsRepository.appearance.enableArtworkColors.collectAsState(true)
-
-    var blockSliderUpdate by remember { mutableStateOf(false) }
-
-    var sliderState by remember { mutableFloatStateOf(0f) }
-
-    val animateSliderState = remember { Animatable(0f) }
-    LaunchedEffect(animateSliderState.value) {
-        if(blockSliderUpdate) return@LaunchedEffect
-        sliderState = animateSliderState.value
-    }
-
-    val progressState = vm.getProgressState()
-    LaunchedEffect(progressState.value) {
-        if(blockSliderUpdate) return@LaunchedEffect
-        animateSliderState.snapTo(sliderState)
-        animateSliderState.animateTo(progressState.value, tween(100))
-    }
 
     LaunchedEffect(vm.isPlayerVisible) {
         if(vm.isPlayerVisible) return@LaunchedEffect
@@ -154,18 +144,29 @@ fun MediaPlayerBottomSheet(
     ) {
         ModalBottomSheet(
             sheetState = sheetState,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
             onDismissRequest = onDismiss
         ) {
             Column(
                 Modifier
                     .fillMaxWidth()
                     .verticalScroll(
-                        state = rememberScrollState(),
-                        flingBehavior = null
+                        state = rememberScrollState()
                     )
             ) {
                 Column(
-                    Modifier.padding(16.dp),
+                    Modifier
+                        .fillMaxWidth()
+                        .background(
+                            Brush.verticalGradient(
+                                colors = listOf(
+                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.50f),
+                                    MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.15f),
+                                    Color.Transparent
+                                )
+                            )
+                        )
+                        .padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     AnimatedContent(
@@ -230,11 +231,15 @@ fun MediaPlayerBottomSheet(
                         Modifier
                             .clip(RoundedCornerShape(16.dp))
                             .clickable {
-                                dismissGracefully {
-                                    onOpenEpisode(
-                                        vm.metadataOrigin!!,
-                                        vm.metadataEpisodeId!!
-                                    )
+                                val origin = vm.metadataOrigin
+                                val episodeId = vm.metadataEpisodeId
+                                if(origin != null && episodeId != null) {
+                                    dismissGracefully {
+                                        onOpenEpisode(
+                                            origin,
+                                            episodeId
+                                        )
+                                    }
                                 }
                             }
                             .padding(16.dp),
@@ -266,7 +271,7 @@ fun MediaPlayerBottomSheet(
                                     Modifier.fillMaxWidth()
                                 ) {
                                     Text(
-                                        text = mediaMetadata?.title.toString(),
+                                        text = mediaMetadata?.title?.toString() ?: "",
                                         autoSize = TextAutoSize.StepBased(
                                             minFontSize = 24.sp,
                                             maxFontSize = 36.sp
@@ -279,7 +284,7 @@ fun MediaPlayerBottomSheet(
                                     )
 
                                     Text(
-                                        text = mediaMetadata?.subtitle.toString(),
+                                        text = mediaMetadata?.subtitle?.toString() ?: "",
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                         style = Typography.bodyMedium
@@ -293,44 +298,7 @@ fun MediaPlayerBottomSheet(
                         Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Slider(
-                            modifier = Modifier.fillMaxWidth(),
-                            value = sliderState,
-                            onValueChange = {
-                                sliderState = it
-                                blockSliderUpdate = true
-                            },
-                            onValueChangeFinished = {
-                                blockSliderUpdate = true
-                                vm.seek((sliderState * vm.currentDuration).toLong())
-
-                                // don't animate slider after seeking
-                                scope.launch {
-                                    delay(500)
-                                    blockSliderUpdate = false
-                                }
-                            }
-                        )
-
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = formatPlayerTime(
-                                    time = (sliderState * vm.currentDuration).toLong(),
-                                    duration = vm.currentDuration
-                                ),
-                                style = Typography.labelMediumEmphasized
-                            )
-
-                            Text(
-                                text = formatPlayerTime(
-                                    time = vm.currentDuration
-                                ),
-                                style = Typography.labelMediumEmphasized
-                            )
-                        }
+                        PlayerProgressSlider(vm = vm)
 
                         Spacer(Modifier.height(32.dp))
 
@@ -349,6 +317,7 @@ fun MediaPlayerBottomSheet(
                                         pressedShape = IconButtonDefaults.largePressedShape
                                     ),
                                     onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         vm.seekBack()
                                     }
                                 ) {
@@ -386,6 +355,7 @@ fun MediaPlayerBottomSheet(
                                         pressedShape = IconButtonDefaults.largePressedShape
                                     ),
                                     onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                         if(vm.isPlaying) {
                                             vm.pause()
                                         } else {
@@ -416,6 +386,7 @@ fun MediaPlayerBottomSheet(
                                         pressedShape = IconButtonDefaults.largePressedShape
                                     ),
                                     onClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         vm.seekForward()
                                     }
                                 ) {
@@ -585,6 +556,15 @@ private fun Image(
         true -> 96.dp
         false -> 256.dp
     }
+    val cornerRadius = when(compactLayout) {
+        true -> 16.dp
+        false -> 24.dp
+    }
+    val shadowElevation = when(compactLayout) {
+        true -> 6.dp
+        false -> 16.dp
+    }
+    val shape = RoundedCornerShape(cornerRadius)
 
     AnimatedContent(mediaPlayerViewModel.isLoading) { isLoading ->
         when(isLoading) {
@@ -601,18 +581,89 @@ private fun Image(
 
             false -> {
                 AnimatedContent(mediaPlayerViewModel.mediaMetadata) { mediaMetadata ->
-                    ShimmerAsyncImage(
-                        modifier = Modifier
-                            .size(size)
-                            .clip(RoundedCornerShape(16.dp)),
+                    Surface(
+                        modifier = Modifier.size(size),
+                        shape = shape,
+                        shadowElevation = shadowElevation,
+                        border = BorderStroke(
+                            0.5.dp,
+                            MaterialTheme.colorScheme.outlineVariant
+                        )
+                    ) {
+                        ShimmerAsyncImage(
+                            modifier = Modifier.fillMaxSize(),
 
-                        model = mediaMetadata?.artworkUri,
-                        contentDescription = null,
+                            model = mediaMetadata?.artworkUri,
+                            contentDescription = mediaMetadata?.title?.toString()
+                                ?: stringResource(R.string.common_cover_image),
 
-                        contentScale = ContentScale.Crop
-                    )
+                            contentScale = ContentScale.Crop
+                        )
+                    }
                 }
             }
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun PlayerProgressSlider(
+    vm: MediaPlayerViewModel
+) {
+    val scope = rememberCoroutineScope()
+    var blockSliderUpdate by remember { mutableStateOf(false) }
+    var sliderState by remember { mutableFloatStateOf(0f) }
+
+    val animateSliderState = remember { Animatable(0f) }
+    LaunchedEffect(animateSliderState.value) {
+        if(blockSliderUpdate) return@LaunchedEffect
+        sliderState = animateSliderState.value
+    }
+
+    val progressState = vm.getProgressState()
+    LaunchedEffect(progressState.value) {
+        if(blockSliderUpdate) return@LaunchedEffect
+        animateSliderState.snapTo(sliderState)
+        animateSliderState.animateTo(progressState.value, tween(100))
+    }
+
+    Slider(
+        modifier = Modifier.fillMaxWidth(),
+        value = sliderState,
+        onValueChange = {
+            sliderState = it
+            blockSliderUpdate = true
+        },
+        onValueChangeFinished = {
+            blockSliderUpdate = true
+            vm.seek((sliderState * vm.currentDuration).toLong())
+
+            // don't animate slider after seeking
+            scope.launch {
+                delay(500)
+                blockSliderUpdate = false
+            }
+        }
+    )
+
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = formatPlayerTime(
+                time = (sliderState * vm.currentDuration).toLong(),
+                duration = vm.currentDuration
+            ),
+            style = Typography.labelMediumEmphasized
+        )
+
+        Text(
+            text = formatPlayerTime(
+                time = vm.currentDuration
+            ),
+            style = Typography.labelMediumEmphasized
+        )
     }
 }

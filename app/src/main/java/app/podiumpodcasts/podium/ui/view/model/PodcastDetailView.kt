@@ -11,6 +11,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -25,7 +26,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
@@ -48,6 +48,7 @@ import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.RssFeed
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
@@ -76,9 +77,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
@@ -124,9 +127,9 @@ import app.podiumpodcasts.podium.ui.formatFileSize
 import app.podiumpodcasts.podium.ui.helper.LocalDatabase
 import app.podiumpodcasts.podium.ui.theme.Typography
 import app.podiumpodcasts.podium.ui.vm.PodcastDetailViewModel
+import app.podiumpodcasts.podium.utils.shareText
 import coil3.compose.AsyncImagePainter
 import com.materialkolor.ktx.harmonizeWithPrimary
-import dev.chrisbanes.haze.hazeEffect
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -164,10 +167,6 @@ fun PodcastDetailView(
 
     val BACKDROP_SIZE = 200.dp
 
-    val isAtTop by remember {
-        derivedStateOf { vm.lazyListState.firstVisibleItemIndex == 0 }
-    }
-
     val showScrollUpButton by remember {
         derivedStateOf { vm.lazyListState.firstVisibleItemIndex > 7 && vm.selectedDestination == Destinations.EPISODES }
     }
@@ -182,7 +181,20 @@ fun PodcastDetailView(
                     PodiumSnackbarHost(vm.snackbarHostState)
                 },
                 topBar = {
+                    val scrimColor = MaterialTheme.colorScheme.surfaceContainer
                     TopAppBar(
+                        modifier = Modifier.drawBehind {
+                            val firstIndex = vm.lazyListState.firstVisibleItemIndex
+                            val alpha = if(firstIndex > 0) {
+                                0.92f
+                            } else {
+                                (vm.lazyListState.firstVisibleItemScrollOffset / 300f)
+                                    .coerceIn(0f, 0.92f)
+                            }
+                            if(alpha > 0f) {
+                                drawRect(scrimColor.copy(alpha = alpha))
+                            }
+                        },
                         navigationIcon = {
                             BackButton {
                                 onBack()
@@ -194,6 +206,20 @@ fun PodcastDetailView(
                         ),
                         title = { },
                         actions = {
+                            BubbleButton(
+                                icon = Icons.Rounded.Share,
+                                contentDescription = "Share",
+                                onClick = {
+                                    val link = podcast.link.ifBlank { podcast.origin }
+                                    val title = podcast.fetchTitle()
+                                    shareText(
+                                        context = activity,
+                                        text = "$title\n$link",
+                                        title = title
+                                    )
+                                }
+                            )
+
                             BubbleButton(
                                 icon = Icons.Rounded.Settings,
                                 contentDescription = stringResource(R.string.route_podcast_settings),
@@ -232,26 +258,38 @@ fun PodcastDetailView(
                 },
                 containerColor = MaterialTheme.colorScheme.surfaceContainer
             ) { inset ->
+                val backdropHeight = inset.calculateTopPadding() + BACKDROP_SIZE
+
                 Box {
-                    if(isAtTop) {
-                        ShimmerAsyncImage(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(inset.calculateTopPadding() + BACKDROP_SIZE)
-                                .hazeEffect(),
+                    ShimmerAsyncImage(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(backdropHeight)
+                            .graphicsLayer {
+                                val firstIndex = vm.lazyListState.firstVisibleItemIndex
+                                val scrollOffset = if (firstIndex == 0) {
+                                    vm.lazyListState.firstVisibleItemScrollOffset.toFloat()
+                                } else {
+                                    size.height
+                                }
+                                translationY = -scrollOffset * 0.45f
+                                val progress = if (size.height > 0f) {
+                                    (scrollOffset / size.height).coerceIn(0f, 1f)
+                                } else {
+                                    1f
+                                }
+                                alpha = 1f - progress
+                                clip = true
+                            },
 
-                            model = podcast.imageUrl,
-                            contentDescription = null,
+                        model = podcast.imageUrl,
+                        contentDescription = podcast.fetchTitle(),
 
-                            contentScale = ContentScale.Crop
-                        )
-                    }
+                        contentScale = ContentScale.Crop
+                    )
 
                     LazyColumn(
-                        state = if(episodePager.itemCount != 0)
-                            vm.lazyListState
-                        else
-                            rememberLazyListState()
+                        state = vm.lazyListState
                     ) {
                         item(
                             key = "BACKDROP"
@@ -259,7 +297,7 @@ fun PodcastDetailView(
                             Box(
                                 Modifier
                                     .fillMaxWidth()
-                                    .height(inset.calculateTopPadding() + BACKDROP_SIZE)
+                                    .height(backdropHeight)
                                     .background(
                                         Brush.verticalGradient(
                                             listOf(
@@ -269,18 +307,28 @@ fun PodcastDetailView(
                                         )
                                     )
                             ) {
+                                val artworkShape = RoundedCornerShape(20.dp)
+
                                 ShimmerAsyncImage(
                                     modifier = Modifier
                                         .align(Alignment.Center)
                                         .size(128.dp)
                                         .shadow(
-                                            elevation = 8.dp,
-                                            shape = RoundedCornerShape(16.dp),
-                                            clip = true
+                                            elevation = 12.dp,
+                                            shape = artworkShape,
+                                            ambientColor = Color.Black.copy(alpha = 0.25f),
+                                            spotColor = Color.Black.copy(alpha = 0.35f),
+                                            clip = false
+                                        )
+                                        .clip(artworkShape)
+                                        .border(
+                                            width = 0.5.dp,
+                                            color = MaterialTheme.colorScheme.outlineVariant,
+                                            shape = artworkShape
                                         ),
 
                                     model = podcast.imageUrl,
-                                    contentDescription = null,
+                                    contentDescription = podcast.fetchTitle(),
 
                                     onState = {
                                         // attempt to recalculate image seed color when = 0
@@ -409,8 +457,8 @@ fun PodcastDetailView(
                                                             false -> Icons.Rounded.NotificationsNone
                                                         },
                                                         contentDescription = when(isEnabled) {
-                                                            true -> stringResource(R.string.common_downloading)
-                                                            false -> stringResource(R.string.common_action_download)
+                                                            true -> "Disable notifications"
+                                                            false -> "Enable notifications"
                                                         }
                                                     )
                                                 }

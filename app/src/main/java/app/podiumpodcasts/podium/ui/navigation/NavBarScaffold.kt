@@ -39,15 +39,17 @@ fun NavBarScaffold(
                 if(disableApplePodcastsApi.value && it == NavBarItems.DISCOVER)
                     return@forEach
 
+                val selected = currentNavKey == it.navKey
+
                 item(
                     icon = {
                         Icon(
-                            it.icon,
+                            if (selected) it.selectedIcon else it.icon,
                             contentDescription = stringResource(it.label)
                         )
                     },
                     label = { Text(stringResource(it.label)) },
-                    selected = currentNavKey == it.navKey,
+                    selected = selected,
                     onClick = {
                         onClickItem(it)
                     }

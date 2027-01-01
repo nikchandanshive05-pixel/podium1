@@ -11,6 +11,7 @@ import androidx.work.WorkerParameters
 import app.podiumpodcasts.podium.SettingsRepository
 import app.podiumpodcasts.podium.background.work.PodcastUpdateWork
 import app.podiumpodcasts.podium.manager.DatabaseManager
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
 
@@ -30,6 +31,8 @@ class PeriodicPodcastUpdateWorker(
             worker.doWork()
 
             Result.success()
+        } catch(e: CancellationException) {
+            throw e
         } catch(e: Exception) {
             e.printStackTrace()
             Result.failure()

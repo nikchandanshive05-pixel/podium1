@@ -7,7 +7,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -70,25 +69,27 @@ import kotlinx.serialization.Serializable
 @Parcelize
 open class DetailPaneKey : Parcelable {
     @Serializable
+    @Parcelize
     open class PodcastKey(
         val origin: String
     ) : DetailPaneKey()
 
     @Serializable
+    @Parcelize
     class PodcastEpisodeKey(
         val episodeOrigin: String,
         val episodeId: String
     ) : PodcastKey(episodeOrigin)
 
     @Serializable
+    @Parcelize
     class EpisodeKey(
         val episodeOrigin: String,
         val episodeId: String
     ) : DetailPaneKey()
 }
 
-val enterSpec = fadeIn(animationSpec = tween(220, delayMillis = 90)) +
-        scaleIn(initialScale = 0.92f, animationSpec = tween(220, delayMillis = 90))
+val enterSpec = fadeIn(animationSpec = tween(140))
 
 val exitSpec = fadeOut(animationSpec = tween(90))
 
@@ -134,15 +135,15 @@ fun Main(
             listDetailNavigator.navigateTo(ThreePaneScaffoldRole.Primary, deepLink.detailPaneKey)
 
         if(deepLink?.showMediaPlayerBottomSheet == true) {
-            delay(500)
+            delay(100)
             vm.showMediaPlayerBottomSheet.value = true
         }
     }
 
-    LaunchedEffect(backStack.last(), listDetailNavigator.scaffoldValue.primary) {
+    LaunchedEffect(backStack.lastOrNull(), listDetailNavigator.scaffoldValue.primary) {
         if(navigationScaffoldLayoutType != NavigationSuiteType.NavigationBar) return@LaunchedEffect
 
-        val entry = backStack.last()
+        val entry = backStack.lastOrNull()
         if(entry is PodiumNavKey) {
             vm.hideFloatingMediaPlayer.value = !entry.showMediaPlayer
 
@@ -168,10 +169,13 @@ fun Main(
         layoutType = navigationScaffoldLayoutType,
         state = navigationScaffoldState,
         onClickItem = {
-            backStack.add(it.navKey)
+            if(backStack.lastOrNull() != it.navKey) {
+                backStack.remove(it.navKey)
+                backStack.add(it.navKey)
+            }
             listDetailBack()
         },
-        currentNavKey = { backStack.last() }
+        currentNavKey = { backStack.lastOrNull() ?: Home }
     ) {
         Scaffold(
             floatingActionButton = {
@@ -366,16 +370,20 @@ private fun ThreePaneScaffoldPaneScope.DetailPane(
                             val displayBundle = remember { mutableStateOf(false) }
                             val episodeId = remember { mutableStateOf<String?>(null) }
 
-                            val bundle = episodeId.value?.let {
-                                vm.fetchEpisode(it)
-                                    .collectAsState(null)
+                            val episodeFlow = remember(episodeId.value) {
+                                episodeId.value?.let { vm.fetchEpisode(it) }
                             }
+                            val bundleState = episodeFlow?.collectAsState(null)
+                            val currentBundle = bundleState?.value
 
-                            LaunchedEffect(contentKey, bundle?.value) {
-                                if(contentKey is DetailPaneKey.PodcastEpisodeKey)
+                            LaunchedEffect(contentKey, currentBundle) {
+                                if(contentKey is DetailPaneKey.PodcastEpisodeKey) {
                                     episodeId.value = contentKey.episodeId
+                                } else {
+                                    episodeId.value = null
+                                }
 
-                                displayBundle.value = bundle?.value != null
+                                displayBundle.value = currentBundle != null
                                         && contentKey is DetailPaneKey.PodcastEpisodeKey
                             }
 
@@ -405,17 +413,19 @@ private fun ThreePaneScaffoldPaneScope.DetailPane(
                                         }
                                     )
 
-                                    true -> PodcastEpisodeDetailView(
-                                        bundle = bundle!!.value!!,
-                                        parent = podcast,
-                                        onBack = {
-                                            scope.launch {
-                                                scaffoldNavigator.navigateBack(
-                                                    backNavigationBehavior = BackNavigationBehavior.PopLatest
-                                                )
+                                    true -> currentBundle?.let { resolvedBundle ->
+                                        PodcastEpisodeDetailView(
+                                            bundle = resolvedBundle,
+                                            parent = podcast,
+                                            onBack = {
+                                                scope.launch {
+                                                    scaffoldNavigator.navigateBack(
+                                                        backNavigationBehavior = BackNavigationBehavior.PopLatest
+                                                    )
+                                                }
                                             }
-                                        }
-                                    )
+                                        )
+                                    }
                                 }
                             }
                         }

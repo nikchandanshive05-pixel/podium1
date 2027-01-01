@@ -58,7 +58,7 @@ class FullSynchronizationWorker(
                 val resolvedOrigin = when(result) {
                     is AddPodcastResult.Created -> result.podcast.origin
                     is AddPodcastResult.Duplicate -> result.duplicate.origin
-                    else -> origin
+                    else -> return@forEach
                 }
 
                 if(db.podcastSubscriptions().getSync(resolvedOrigin) == null) {
@@ -94,7 +94,7 @@ class FullSynchronizationWorker(
                     db.podcastEpisodePlayStates().set(
                         episodeId = episode.episode.id,
                         state = action.position ?: 0,
-                        played = action.total == action.position,
+                        played = action.total != null && action.position != null && action.total == action.position,
                         lastUpdate = action.timestampUnix
                     )
 

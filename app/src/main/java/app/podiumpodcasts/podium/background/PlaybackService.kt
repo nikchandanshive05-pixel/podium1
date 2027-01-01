@@ -1,5 +1,7 @@
 package app.podiumpodcasts.podium.background
 
+import android.content.Intent
+import android.media.audiofx.LoudnessEnhancer
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -33,7 +35,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 
 const val COMMAND_SLEEP_TIMER_SET = "app.podiumpodcasts.podium.COMMAND_SLEEP_TIMER_SET"
@@ -44,6 +45,10 @@ const val COMMAND_SET_SEEK_BACK_INCREMENT =
     "app.podiumpodcasts.podium.COMMAND_SET_SEEK_BACK_INCREMENT"
 const val COMMAND_SET_SEEK_FORWARD_INCREMENT =
     "app.podiumpodcasts.podium.COMMAND_SET_SEEK_FORWARD_INCREMENT"
+
+const val COMMAND_SET_SKIP_SILENCE = "COMMAND_SET_SKIP_SILENCE"
+const val COMMAND_SET_VOLUME_BOOST = "COMMAND_SET_VOLUME_BOOST"
+const val COMMAND_SLEEP_TIMER_END_OF_EPISODE = "COMMAND_SLEEP_TIMER_END_OF_EPISODE"
 
 class PlaybackService : MediaLibraryService() {
 
@@ -58,7 +63,14 @@ class PlaybackService : MediaLibraryService() {
 
     private var mediaSession: MediaLibrarySession? = null
 
+    @OptIn(UnstableApi::class)
+    private var mediaLibrarySessionCallback: MediaLibrarySessionCallback? = null
+
     private var currentSkipEndingValue: Int = 0
+
+    private var loudnessEnhancer: LoudnessEnhancer? = null
+    private var volumeBoostEnabled: Boolean = false
+    private var isApplyingPodcastSpeed: Boolean = false
 
     private var updatePlayStateHandler: Handler = Handler(Looper.getMainLooper())
     private var updatePlayStateRunnable = Runnable {
@@ -76,6 +88,7 @@ class PlaybackService : MediaLibraryService() {
 
     private var sleepTimerHandler: Handler = Handler(Looper.getMainLooper())
     var sleepTimerTrigger: Long? = null
+    var sleepAtEndOfEpisode: Boolean = false
     private var sleepTimerRunnable = Runnable {
         sleepTimerTrigger = null
         mediaSession?.player?.pause()
@@ -94,21 +107,7 @@ class PlaybackService : MediaLibraryService() {
                 }
         )
 
-        val seekBackIncrement = runBlocking {
-            settingsRepository.behavior.playerSeekBackIncrement.first()
-        }
-
-        val seekForwardIncrement = runBlocking {
-            settingsRepository.behavior.playerSeekForwardIncrement.first()
-        }
-
-        val playbackSpeed = runBlocking {
-            settingsRepository.behavior.playerPlaybackSpeed.first()
-        }
-
         val player = ExoPlayer.Builder(this)
-            .setSeekBackIncrementMs(seekBackIncrement)
-            .setSeekForwardIncrementMs(seekForwardIncrement)
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)
@@ -119,15 +118,35 @@ class PlaybackService : MediaLibraryService() {
             .setHandleAudioBecomingNoisy(true)
             .build()
 
-        player.setPlaybackSpeed(playbackSpeed)
+        val callback = MediaLibrarySessionCallback(this)
+        mediaLibrarySessionCallback = callback
 
-        mediaSession = MediaLibrarySession.Builder(this, player, MediaLibrarySessionCallback(this))
+        val session = MediaLibrarySession.Builder(this, player, callback)
             .setMediaButtonPreferences(buildMediaButtons(player))
             .setSessionActivity(
                 DeepLink.OpenMediaPlayer()
                     .asPendingIntent(this, 42)!!
             )
             .build()
+        mediaSession = session
+
+        scope.launch {
+            val seekBackIncrement = settingsRepository.behavior.playerSeekBackIncrement.first()
+            val seekForwardIncrement = settingsRepository.behavior.playerSeekForwardIncrement.first()
+            val playbackSpeed = settingsRepository.behavior.playerPlaybackSpeed.first()
+            val skipSilence = settingsRepository.playback.skipSilence.first()
+            val volumeBoost = settingsRepository.playback.volumeBoost.first()
+
+            withContext(Dispatchers.Main) {
+                if(mediaSession == null) return@withContext
+                player.setSeekBackIncrementMs(seekBackIncrement)
+                player.setSeekForwardIncrementMs(seekForwardIncrement)
+                player.setPlaybackSpeed(playbackSpeed)
+                player.skipSilenceEnabled = skipSilence
+                setVolumeBoost(volumeBoost)
+                session.setMediaButtonPreferences(buildMediaButtons(player))
+            }
+        }
 
         registerPlayStateListener()
     }
@@ -246,24 +265,110 @@ class PlaybackService : MediaLibraryService() {
     private fun checkSkipEnding() {
         val player = mediaSession?.player ?: return
         if(currentSkipEndingValue == 0) return
+        if(player.duration == C.TIME_UNSET || player.duration <= 0) return
 
         val diff = (player.duration) - (currentSkipEndingValue * 1000L)
 
         if(player.currentPosition < diff) return
-        mediaSession?.player?.seekTo(player.duration)
+        player.seekTo(player.duration)
     }
 
-    private fun getOrigin() = mediaSession?.player?.currentMediaItem?.getOrigin()
+    private fun getOrigin() =
+        mediaSession?.player?.currentMediaItem?.getOrigin()?.takeIf { it.isNotEmpty() }
 
-    private fun getEpisodeId() = mediaSession?.player?.currentMediaItem?.getEpisodeId()
+    private fun getEpisodeId() =
+        mediaSession?.player?.currentMediaItem?.getEpisodeId()?.takeIf { it.isNotEmpty() }
 
-    private fun getAudioUrl() = mediaSession?.player?.currentMediaItem?.getAudioUrl()
+    private fun getAudioUrl() =
+        mediaSession?.player?.currentMediaItem?.getAudioUrl()?.takeIf { it.isNotEmpty() }
 
+    @OptIn(UnstableApi::class)
+    fun setSkipSilence(enabled: Boolean) {
+        (mediaSession?.player as? ExoPlayer)?.skipSilenceEnabled = enabled
+    }
+
+    @OptIn(UnstableApi::class)
+    fun setVolumeBoost(enabled: Boolean) {
+        volumeBoostEnabled = enabled
+        val player = mediaSession?.player as? ExoPlayer ?: return
+        val sessionId = player.audioSessionId
+        if(sessionId == 0 || sessionId == C.AUDIO_SESSION_ID_UNSET) {
+            loudnessEnhancer?.let {
+                try {
+                    it.release()
+                } catch(_: Exception) {
+                }
+            }
+            loudnessEnhancer = null
+            return
+        }
+        try {
+            val enhancer = loudnessEnhancer ?: LoudnessEnhancer(sessionId).also {
+                loudnessEnhancer = it
+            }
+            enhancer.setTargetGain(if(enabled) 800 else 0)
+            enhancer.enabled = enabled
+        } catch(_: Exception) {
+            loudnessEnhancer = null
+        }
+    }
+
+    fun setSleepTimerEndOfEpisode(enabled: Boolean) {
+        sleepAtEndOfEpisode = enabled
+        if(enabled) {
+            stopSleepTimer()
+        }
+    }
+
+    fun sendWidgetUpdateBroadcast() {
+        val player = mediaSession?.player ?: return
+        val intent = Intent("app.podiumpodcasts.podium.WIDGET_UPDATE").apply {
+            setPackage(packageName)
+            putExtra("title", player.mediaMetadata.title?.toString() ?: "")
+            putExtra("subtitle", player.mediaMetadata.subtitle?.toString() ?: "")
+            putExtra("isPlaying", player.isPlaying)
+        }
+        sendBroadcast(intent)
+    }
+
+    @OptIn(UnstableApi::class)
     private fun registerPlayStateListener() {
         mediaSession?.player?.addListener(object : Player.Listener {
+            override fun onAudioSessionIdChanged(audioSessionId: Int) {
+                loudnessEnhancer?.let {
+                    try {
+                        it.release()
+                    } catch(_: Exception) {
+                    }
+                }
+                loudnessEnhancer = null
+                if(volumeBoostEnabled) {
+                    setVolumeBoost(true)
+                }
+                super.onAudioSessionIdChanged(audioSessionId)
+            }
+
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 mediaItem?.getResumeAt()?.let { resumeAt ->
                     mediaSession?.player?.seekTo(resumeAt)
+                }
+
+                if(sleepAtEndOfEpisode && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
+                    sleepAtEndOfEpisode = false
+                    mediaSession?.player?.pause()
+                }
+
+                mediaItem?.getOrigin()?.takeIf { it.isNotEmpty() }?.let { origin ->
+                    scope.launch {
+                        val podcastSpeed = settingsRepository.playback.getPodcastSpeed(origin).first()
+                        if(podcastSpeed > 0f) {
+                            withContext(Dispatchers.Main) {
+                                val player = mediaSession?.player ?: return@withContext
+                                isApplyingPodcastSpeed = true
+                                player.setPlaybackSpeed(podcastSpeed)
+                            }
+                        }
+                    }
                 }
 
                 super.onMediaItemTransition(mediaItem, reason)
@@ -272,6 +377,11 @@ class PlaybackService : MediaLibraryService() {
             override fun onPlaybackStateChanged(playbackState: Int) {
                 updatePlayState()
                 if(playbackState == Player.STATE_ENDED) {
+                    if(sleepAtEndOfEpisode) {
+                        sleepAtEndOfEpisode = false
+                        mediaSession?.player?.pause()
+                    }
+
                     getEpisodeId()?.let { episodeId ->
                         scope.launch {
                             db.podcastEpisodePlayStates()
@@ -309,6 +419,7 @@ class PlaybackService : MediaLibraryService() {
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 updatePlayState()
+                sendWidgetUpdateBroadcast()
 
                 if(isPlaying) {
                     enqueueUpdatePlayState()
@@ -325,6 +436,7 @@ class PlaybackService : MediaLibraryService() {
 
             override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
                 val player = mediaSession?.player
+                sendWidgetUpdateBroadcast()
 
                 getOrigin()?.let { origin ->
                     getEpisodeId()?.let { episodeId ->
@@ -373,7 +485,11 @@ class PlaybackService : MediaLibraryService() {
             }
 
             override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
-                scope.launch { settingsRepository.behavior.setPlayerPlaybackSpeed(playbackParameters.speed) }
+                if(isApplyingPodcastSpeed) {
+                    isApplyingPodcastSpeed = false
+                } else {
+                    scope.launch { settingsRepository.behavior.setPlayerPlaybackSpeed(playbackParameters.speed) }
+                }
                 super.onPlaybackParametersChanged(playbackParameters)
             }
         })
@@ -405,6 +521,7 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    @OptIn(UnstableApi::class)
     override fun onDestroy() {
         updatePlayStateHandler.removeCallbacks(updatePlayStateRunnable)
         skipEndingHandler.removeCallbacks(skipEndingRunnable)
@@ -412,11 +529,24 @@ class PlaybackService : MediaLibraryService() {
 
         stopSleepTimer()
 
+        loudnessEnhancer?.let {
+            try {
+                it.release()
+            } catch(_: Exception) {
+            }
+        }
+        loudnessEnhancer = null
+
         mediaSession?.run {
             player.release()
             release()
             mediaSession = null
         }
+
+        mediaLibrarySessionCallback?.release()
+        mediaLibrarySessionCallback = null
+        job.cancel()
+
         super.onDestroy()
     }
 }

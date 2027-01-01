@@ -121,12 +121,11 @@ class PartialSynchronizationWorker(
                 "Received ${subscriptionsResult.result.add.size + subscriptionsResult.result.remove.size} subscription changes and ${episodeActionsResult.result.actions.size} episode action changes. Processing ..."
             )
 
-            val localSubscriptionOrigins = db.podcastSubscriptions().allOrigins()
-                .map { it.normalizeOrigin() }
-                .toSet()
+            val localOriginsByNormalized = db.podcastSubscriptions().allOrigins()
+                .associateBy { it.normalizeOrigin() }
 
             subscriptionsResult.result.add
-                .filterNot { it.normalizeOrigin() in localSubscriptionOrigins }
+                .filterNot { it.normalizeOrigin() in localOriginsByNormalized }
                 .forEach { origin ->
                     // The podcast may already exist locally under a cosmetically
                     // different origin (e.g. gpodder appending a trailing slash) -
@@ -136,7 +135,7 @@ class PartialSynchronizationWorker(
                     val resolvedOrigin = when(result) {
                         is AddPodcastResult.Created -> result.podcast.origin
                         is AddPodcastResult.Duplicate -> result.duplicate.origin
-                        else -> origin
+                        else -> return@forEach
                     }
 
                     if(db.podcastSubscriptions().getSync(resolvedOrigin) == null) {
@@ -150,10 +149,11 @@ class PartialSynchronizationWorker(
                 }
 
             subscriptionsResult.result.remove.forEach { origin ->
+                val localOrigin = localOriginsByNormalized[origin.normalizeOrigin()] ?: origin
                 db.podcastSubscriptions()
-                    .unsubscribe(origin)
+                    .unsubscribe(localOrigin)
 
-                Log.d("PartialSynchronizationWorker", "Unsubscribed $origin due to remote change.")
+                Log.d("PartialSynchronizationWorker", "Unsubscribed $localOrigin due to remote change.")
             }
 
             episodeActionsResult.result.actions.forEach { action ->
@@ -179,7 +179,7 @@ class PartialSynchronizationWorker(
                     db.podcastEpisodePlayStates().set(
                         episodeId = episode.episode.id,
                         state = action.position ?: 0,
-                        played = action.total == action.position,
+                        played = action.total != null && action.position != null && action.total == action.position,
                         lastUpdate = action.timestampUnix
                     )
 

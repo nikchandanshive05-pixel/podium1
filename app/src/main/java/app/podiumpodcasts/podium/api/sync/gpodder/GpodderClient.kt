@@ -19,6 +19,7 @@ import io.ktor.client.request.header
 import io.ktor.client.statement.HttpResponse
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
+import java.io.Closeable
 
 class GpodderClient(
     val deviceCaption: String,
@@ -28,30 +29,28 @@ class GpodderClient(
     val username: String,
     val password: String,
     val cookie: String
-) : SyncClient {
+) : SyncClient, Closeable {
 
-    val httpClient = HttpClient {
-        followRedirects = true
-
+    val httpClient = sharedHttpClient.config {
         install(DefaultRequest) {
             val appVersion = BuildConfig.VERSION_CODE
 
             val os = "Android ${Build.VERSION.RELEASE}"
             val model = Build.MODEL
 
-            val github = "https://github.com/aimok04/podium"
+            val github = "https://github.com/nikchandanshive05-pixel/podium1"
 
-            header(HttpHeaders.USER_AGENT, "podium/$appVersion ($os; $model; +$github)")
+            header(HttpHeaders.USER_AGENT, "AuraPod/$appVersion ($os; $model; +$github)")
             header(HttpHeaders.COOKIE, cookie)
         }
 
         install(HttpCookies) {
             storage = AcceptAllCookiesStorage()
         }
+    }
 
-        install(ContentNegotiation) {
-            json(json = json)
-        }
+    override fun close() {
+        httpClient.close()
     }
 
     val auth = Auth(this)
@@ -72,6 +71,16 @@ class GpodderClient(
         return SyncResult.Success(
             result = parseResult()
         )
+    }
+
+    companion object {
+        private val sharedHttpClient = HttpClient {
+            followRedirects = true
+
+            install(ContentNegotiation) {
+                json(json = json)
+            }
+        }
     }
 
 }

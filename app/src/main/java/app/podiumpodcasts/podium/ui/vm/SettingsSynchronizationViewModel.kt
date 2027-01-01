@@ -117,6 +117,10 @@ class SettingsSynchronizationViewModel(
                         e.printStackTrace()
                     }
                 }
+
+                if(loginState.value !is LoginState.Done) {
+                    loginState.value = LoginState.Failure("Login timed out")
+                }
             } catch(e: Exception) {
                 e.printStackTrace()
                 loginState.value = LoginState.Failure(e.toString())
@@ -128,6 +132,8 @@ class SettingsSynchronizationViewModel(
         repository.sync.setUsername("")
         repository.sync.setPassword("")
         repository.sync.setAuth("")
+        repository.sync.setTimestampSubscriptions(0L)
+        repository.sync.setTimestampEpisodeActions(0L)
     }
 
 }

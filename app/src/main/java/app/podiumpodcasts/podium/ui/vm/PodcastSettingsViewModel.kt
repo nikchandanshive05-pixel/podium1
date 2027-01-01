@@ -71,4 +71,14 @@ class PodcastSettingsViewModel : ViewModel() {
         }
     }
 
+    fun setPodcastSpeed(
+        settingsRepository: app.podiumpodcasts.podium.SettingsRepository,
+        podcast: PodcastModel,
+        speed: Float
+    ) {
+        viewModelScope.launch {
+            settingsRepository.playback.setPodcastSpeed(podcast.origin, speed)
+        }
+    }
+
 }

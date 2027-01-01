@@ -2,10 +2,12 @@ package app.podiumpodcasts.podium.background.work
 
 import android.content.Context
 import app.podiumpodcasts.podium.api.db.AppDatabase
+import app.podiumpodcasts.podium.api.db.model.PodcastEpisodePlayStateModel
 import app.podiumpodcasts.podium.api.db.model.PodcastModel
 import app.podiumpodcasts.podium.api.rss.FetchPodcastClient
 import app.podiumpodcasts.podium.api.rss.FetchPodcastClientResult
 import app.podiumpodcasts.podium.manager.DownloadManager
+import app.podiumpodcasts.podium.utils.rss.computeEpisodeId
 import app.podiumpodcasts.podium.utils.rss.toPodcast
 import app.podiumpodcasts.podium.utils.rss.toPodcastEpisode
 
@@ -19,7 +21,7 @@ class SingularPodcastUpdateWork(
     suspend fun doWork(
         oldPodcast: PodcastModel
     ) {
-        val episodeIds = db.podcastEpisodes().getEpisodeIds(oldPodcast.origin)
+        val episodeIds = db.podcastEpisodes().getEpisodeIds(oldPodcast.origin).toHashSet()
 
         val response = fetchPodcastClient.fetchNoCache(oldPodcast.origin)
 
@@ -31,23 +33,32 @@ class SingularPodcastUpdateWork(
         db.podcasts().update(podcast)
 
         val newEpisodes = response.rssChannel.items
-            .filter { !episodeIds.contains("${podcast.origin}:${it.guid}") }
+            .filter { !episodeIds.contains(it.computeEpisodeId(podcast.origin)) }
             .map { it.toPodcastEpisode(podcast = podcast, new = true) }
 
-        db.podcastEpisodes()
-            .insertAllAndUpdateNewEpisodesCount(
-                podcast.origin, *newEpisodes.toTypedArray()
+        if(newEpisodes.isNotEmpty()) {
+            db.podcastEpisodes()
+                .insertAllAndUpdateNewEpisodesCount(
+                    podcast.origin, *newEpisodes.toTypedArray()
+                )
+            db.podcastEpisodePlayStates().initStates(
+                newEpisodes.map {
+                    PodcastEpisodePlayStateModel(
+                        episodeId = it.id,
+                        state = 0,
+                        played = false,
+                        lastUpdate = 0L
+                    )
+                }
             )
-        newEpisodes.forEach {
-            db.podcastEpisodePlayStates().initState(it.id)
-        }
 
-        val subscription = db.podcastSubscriptions().getSync(podcast.origin)
-        if(subscription?.enableAutoDownload == true) newEpisodes.forEach {
-            try {
-                DownloadManager.downloadEpisode(context, db, it.id)
-            } catch(e: Exception) {
-                e.printStackTrace()
+            val subscription = db.podcastSubscriptions().getSync(podcast.origin)
+            if(subscription?.enableAutoDownload == true) newEpisodes.forEach {
+                try {
+                    DownloadManager.downloadEpisode(context, db, it.id)
+                } catch(e: Exception) {
+                    e.printStackTrace()
+                }
             }
         }
 

@@ -90,10 +90,10 @@ fun PodcastPreviewView(
     val BACKDROP_SIZE = 200.dp
 
     LaunchedEffect(vm.duplicate) {
-        if(vm.duplicate == null) return@LaunchedEffect
+        val duplicate = vm.duplicate ?: return@LaunchedEffect
 
         onBack()
-        onOpenPodcast(vm.duplicate!!)
+        onOpenPodcast(duplicate)
     }
 
     DynamicMaterialExpressiveTheme(
@@ -153,7 +153,7 @@ fun PodcastPreviewView(
                                         .hazeEffect(),
 
                                     model = podcast.imageUrl,
-                                    contentDescription = null,
+                                    contentDescription = podcast.title,
 
                                     contentScale = ContentScale.Crop
                                 )
@@ -195,7 +195,7 @@ fun PodcastPreviewView(
                                                 },
 
                                                 model = podcast.imageUrl,
-                                                contentDescription = null,
+                                                contentDescription = podcast.title,
 
                                                 contentScale = ContentScale.Crop
                                             )

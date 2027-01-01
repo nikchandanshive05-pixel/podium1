@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import app.podiumpodcasts.podium.api.db.AppDatabase
 import app.podiumpodcasts.podium.api.db.model.PodcastEpisodeModel
+import app.podiumpodcasts.podium.api.db.model.PodcastEpisodePlayStateModel
 import app.podiumpodcasts.podium.api.db.model.PodcastModel
 import app.podiumpodcasts.podium.api.rss.FetchPodcastClient
 import app.podiumpodcasts.podium.api.rss.FetchPodcastClientResult
@@ -60,7 +61,18 @@ class PodcastManager(
 
         db.podcasts().insertAll(podcast)
         db.podcastEpisodes()._insertAll(*episodes.toTypedArray())
-        episodes.forEach { db.podcastEpisodePlayStates().initState(it.id) }
+        if(episodes.isNotEmpty()) {
+            db.podcastEpisodePlayStates().initStates(
+                episodes.map {
+                    PodcastEpisodePlayStateModel(
+                        episodeId = it.id,
+                        state = 0,
+                        played = false,
+                        lastUpdate = 0L
+                    )
+                }
+            )
+        }
 
         return AddPodcastResult.Created(
             podcast = podcast

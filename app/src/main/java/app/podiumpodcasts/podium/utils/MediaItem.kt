@@ -6,23 +6,23 @@ import app.podiumpodcasts.podium.api.db.model.MediaMetadataExtra
 
 
 fun MediaMetadata.getOrigin(): String {
-    return extras?.getString(MediaMetadataExtra.ORIGIN.name)!!
+    return extras?.getString(MediaMetadataExtra.ORIGIN.name) ?: ""
 }
 
 fun MediaMetadata.getEpisodeId(): String {
-    return extras?.getString(MediaMetadataExtra.EPISODE_ID.name)!!
+    return extras?.getString(MediaMetadataExtra.EPISODE_ID.name) ?: ""
 }
 
 fun MediaMetadata.getAudioUrl(): String {
-    return extras?.getString(MediaMetadataExtra.AUDIO_URL.name)!!
+    return extras?.getString(MediaMetadataExtra.AUDIO_URL.name) ?: ""
 }
 
-fun MediaMetadata.getImageSeedColor(): Int {
-    return extras?.getInt(MediaMetadataExtra.IMAGE_SEED_COLOR.name)!!
+fun MediaMetadata.getImageSeedColor(): Int? {
+    return extras?.getInt(MediaMetadataExtra.IMAGE_SEED_COLOR.name)
 }
 
 fun MediaMetadata.isDownload(): Boolean {
-    return extras?.getBoolean(MediaMetadataExtra.IS_DOWNLOAD.name)!!
+    return extras?.getBoolean(MediaMetadataExtra.IS_DOWNLOAD.name) ?: false
 }
 
 fun MediaMetadata.getResumeAt(): Long? {
@@ -46,7 +46,7 @@ fun MediaItem.getAudioUrl(): String {
     return mediaMetadata.getAudioUrl()
 }
 
-fun MediaItem.getImageSeedColor(): Int {
+fun MediaItem.getImageSeedColor(): Int? {
     return mediaMetadata.getImageSeedColor()
 }
 

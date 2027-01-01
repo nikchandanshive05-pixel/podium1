@@ -5,7 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.jetbrains.kotlin.serialization)
     id("kotlin-parcelize")
-    id("com.google.devtools.ksp")
+    alias(libs.plugins.ksp)
 }
 
 android {
@@ -22,21 +22,32 @@ android {
     }
 
     defaultConfig {
-        applicationId = "app.podiumpodcasts.podium"
+        applicationId = "com.aurapod.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1000009
-        versionName = "1.0.0-alpha09"
+        versionCode = 1000010
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    signingConfigs {
-        create("release") {
-            storeFile = file("keystore.jks")
-            storePassword = System.getenv("SIGNING_STORE_PASSWORD")
-            keyAlias = System.getenv("SIGNING_KEY_ALIAS")
-            keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
+    val releaseKeystoreFile = file("keystore.jks")
+    val releaseStorePassword = System.getenv("SIGNING_STORE_PASSWORD")
+    val releaseKeyAlias = System.getenv("SIGNING_KEY_ALIAS")
+    val releaseKeyPassword = System.getenv("SIGNING_KEY_PASSWORD")
+    val hasReleaseSigning = releaseKeystoreFile.exists() &&
+        !releaseStorePassword.isNullOrBlank() &&
+        !releaseKeyAlias.isNullOrBlank() &&
+        !releaseKeyPassword.isNullOrBlank()
+
+    if (hasReleaseSigning) {
+        signingConfigs {
+            create("release") {
+                storeFile = releaseKeystoreFile
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
         }
     }
 
@@ -49,7 +60,9 @@ android {
                 "proguard-rules.pro"
             )
 
-            signingConfig = signingConfigs["release"]
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs["release"]
+            }
         }
         debug {
             applicationIdSuffix = ".debug"
@@ -128,7 +141,6 @@ dependencies {
     // Networking & Content Loading
     implementation(libs.ktor.client.core)
     implementation(libs.ktor.client.content.negotiation)
-    implementation(libs.ktor.client.content.negotiation)
     implementation(libs.ktor.client.serialization)
     implementation(libs.ktor.client.serialization.json)
     implementation(libs.ktor.client.logging)
@@ -162,8 +174,6 @@ dependencies {
 
     // Background tasks
     implementation(libs.androidx.work.runtime.ktx)
-
-    implementation("androidx.concurrent:concurrent-futures-ktx:1.1.0")
 
     implementation(libs.kotlinx.serialization.json)
 

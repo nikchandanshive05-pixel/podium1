@@ -24,7 +24,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.guava.future
 import kotlinx.coroutines.plus
 
@@ -61,6 +61,10 @@ class MediaLibrarySessionCallback(
 
     private val scope = CoroutineScope(Dispatchers.Main) + Job()
 
+    fun release() {
+        scope.cancel()
+    }
+
     override fun onConnect(
         session: MediaSession,
         controller: MediaSession.ControllerInfo
@@ -68,9 +72,12 @@ class MediaLibrarySessionCallback(
         val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
             .add(SessionCommand(COMMAND_SLEEP_TIMER_SET, Bundle.EMPTY))
             .add(SessionCommand(COMMAND_SLEEP_TIMER_GET, Bundle.EMPTY))
+            .add(SessionCommand(COMMAND_SLEEP_TIMER_END_OF_EPISODE, Bundle.EMPTY))
             .add(SessionCommand(COMMAND_CYCLE_SPEED, Bundle.EMPTY))
             .add(SessionCommand(COMMAND_SET_SEEK_BACK_INCREMENT, Bundle.EMPTY))
             .add(SessionCommand(COMMAND_SET_SEEK_FORWARD_INCREMENT, Bundle.EMPTY))
+            .add(SessionCommand(COMMAND_SET_SKIP_SILENCE, Bundle.EMPTY))
+            .add(SessionCommand(COMMAND_SET_VOLUME_BOOST, Bundle.EMPTY))
             .add(SessionCommand.COMMAND_CODE_LIBRARY_GET_CHILDREN)
             .add(SessionCommand.COMMAND_CODE_LIBRARY_GET_ITEM)
             .add(SessionCommand.COMMAND_CODE_LIBRARY_GET_LIBRARY_ROOT)
@@ -109,10 +116,20 @@ class MediaLibrarySessionCallback(
             COMMAND_SLEEP_TIMER_GET -> {
                 val extras = Bundle().apply {
                     putLong("trigger", service.sleepTimerTrigger ?: 0L)
+                    putBoolean("endOfEpisode", service.sleepAtEndOfEpisode)
                 }
 
                 return Futures.immediateFuture(
                     SessionResult(SessionResult.RESULT_SUCCESS, extras)
+                )
+            }
+
+            COMMAND_SLEEP_TIMER_END_OF_EPISODE -> {
+                val enabled = customCommand.customExtras.getBoolean("enabled", false)
+                service.setSleepTimerEndOfEpisode(enabled)
+
+                return Futures.immediateFuture(
+                    SessionResult(SessionResult.RESULT_SUCCESS)
                 )
             }
 
@@ -146,6 +163,24 @@ class MediaLibrarySessionCallback(
                 )
             }
 
+            COMMAND_SET_SKIP_SILENCE -> {
+                val enabled = customCommand.customExtras.getBoolean("enabled", false)
+                service.setSkipSilence(enabled)
+
+                return Futures.immediateFuture(
+                    SessionResult(SessionResult.RESULT_SUCCESS)
+                )
+            }
+
+            COMMAND_SET_VOLUME_BOOST -> {
+                val enabled = customCommand.customExtras.getBoolean("enabled", false)
+                service.setVolumeBoost(enabled)
+
+                return Futures.immediateFuture(
+                    SessionResult(SessionResult.RESULT_SUCCESS)
+                )
+            }
+
             else -> return super.onCustomCommand(session, controller, customCommand, args)
 
         }
@@ -167,6 +202,7 @@ class MediaLibrarySessionCallback(
                 when(keyEvent.keyCode) {
                     KeyEvent.KEYCODE_MEDIA_SKIP_BACKWARD,
                     KeyEvent.KEYCODE_MEDIA_PREVIOUS -> {
+                        session.player.seekBack()
                         return true
                     }
 
@@ -303,7 +339,8 @@ class MediaLibrarySessionCallback(
                 if(!item.mediaId.startsWith("episode:")) return@map item
 
                 val episodeId = item.mediaId.replaceFirst("episode:", "")
-                val bundle = service.db.podcastEpisodes().get(episodeId).first()
+                val bundle = service.db.podcastEpisodes().getSync(episodeId)
+                    ?: return@map item
 
                 bundle.createMediaItem(service)
             }
@@ -324,7 +361,8 @@ class MediaLibrarySessionCallback(
                     if(!item.mediaId.startsWith("episode:")) return@map item
 
                     val episodeId = item.mediaId.replaceFirst("episode:", "")
-                    val bundle = service.db.podcastEpisodes().get(episodeId).first()
+                    val bundle = service.db.podcastEpisodes().getSync(episodeId)
+                        ?: return@map item
 
                     bundle.createMediaItem(service)
                 },

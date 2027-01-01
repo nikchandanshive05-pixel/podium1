@@ -31,7 +31,7 @@ lane :build_release do
     FileUtils.cp("../app/build/outputs/apk/release/app-release.apk", "out/release.apk")
     lane_context[SharedValues::GRADLE_APK_OUTPUT_PATH] = "fastlane/out/release.apk"
 
-    gradle(task: "clean bundleRelease")
+    gradle(task: "bundleRelease")
 
     FileUtils.cp("../app/build/outputs/bundle/release/app-release.aab", "out/release.aab")
     lane_context[SharedValues::GRADLE_AAB_OUTPUT_PATH] = "fastlane/out/release.aab"
@@ -62,7 +62,7 @@ lane :deploy_github do
     FileUtils.cp("out/release.apk", "out/gh/app-release.apk")
 
     set_github_release(
-        repository_name: "aimok04/podium",
+        repository_name: "nikchandanshive05-pixel/podium1",
         api_token: ENV["GITHUB_TOKEN"],
         name: "v#{version}",
         tag_name: "v#{version}",
@@ -81,7 +81,7 @@ lane :deploy_github_pre_release do
     FileUtils.cp("out/release.apk", "out/gh/app-release.apk")
 
     set_github_release(
-        repository_name: "aimok04/podium",
+        repository_name: "nikchandanshive05-pixel/podium1",
         api_token: ENV["GITHUB_TOKEN"],
         name: "v#{version}",
         tag_name: "v#{version}",

@@ -95,7 +95,7 @@ class SettingsViewModel(
     }
 
     fun calculateDatabaseSize(context: Context): String? {
-        val file = DatabaseManager.getDatabaseFile(context)!!.parentFile
+        val file = DatabaseManager.getDatabaseFile(context)?.parentFile ?: return null
         val sizeInBytes = file.walk()
             .filter { it.isFile }
             .sumOf { it.length() }
@@ -108,14 +108,19 @@ class SettingsViewModel(
         title: String
     ) {
         viewModelScope.launch(Dispatchers.IO) {
-            val file = DatabaseManager.getBackupFile(context)
-            exportDatabaseState.value = ExportDatabaseState.Writing(file.name)
+            try {
+                val file = DatabaseManager.getBackupFile(context)
+                exportDatabaseState.value = ExportDatabaseState.Writing(file.name)
 
-            DatabaseManager.writeBackupFile(context, file)
-            delay(500)
-            DatabaseManager.shareBackupFile(context, file, title)
-
-            exportDatabaseState.value = ExportDatabaseState.Idle
+                DatabaseManager.writeBackupFile(context, file)
+                delay(500)
+                DatabaseManager.shareBackupFile(context, file, title)
+            } catch(e: Exception) {
+                if(e is kotlinx.coroutines.CancellationException) throw e
+                e.printStackTrace()
+            } finally {
+                exportDatabaseState.value = ExportDatabaseState.Idle
+            }
         }
     }
 
@@ -124,13 +129,18 @@ class SettingsViewModel(
         title: String
     ) {
         viewModelScope.launch(Dispatchers.IO) {
-            val file = ExportManager(db).exportAsOpml(context)
-            shareFile(
-                context = context,
-                file = file,
-                mimeType = "application/xml",
-                title = title
-            )
+            try {
+                val file = ExportManager(db).exportAsOpml(context)
+                shareFile(
+                    context = context,
+                    file = file,
+                    mimeType = "application/xml",
+                    title = title
+                )
+            } catch(e: Exception) {
+                if(e is kotlinx.coroutines.CancellationException) throw e
+                e.printStackTrace()
+            }
         }
     }
 
@@ -141,8 +151,9 @@ class SettingsViewModel(
     }
 
     fun updateUpdatePodcastsIntervalMinutesSlider(minutes: Int) {
-        updatePodcastsIntervalMinutesSliderState.floatValue =
-            UPDATE_PODCASTS_INTERVAL_VALUES.indexOfFirst { it >= minutes }.toFloat()
+        val index = UPDATE_PODCASTS_INTERVAL_VALUES.indexOfFirst { it >= minutes }
+            .let { if(it == -1) UPDATE_PODCASTS_INTERVAL_VALUES.lastIndex else it }
+        updatePodcastsIntervalMinutesSliderState.floatValue = index.toFloat()
         updatePodcastsIntervalMinutesTranslatedSliderState.intValue = minutes
     }
 
@@ -154,7 +165,8 @@ class SettingsViewModel(
 
     fun updateDeleteDownloadsAfterSlider(seconds: Int) {
         deleteDownloadsAfterTranslatedSliderState.value =
-            DeleteDownloadsAfterValues.entries.first { it.seconds == seconds }
+            DeleteDownloadsAfterValues.entries.firstOrNull { it.seconds == seconds }
+                ?: DeleteDownloadsAfterValues.DAY
         deleteDownloadsAfterSliderState.floatValue =
             deleteDownloadsAfterTranslatedSliderState.value.ordinal.toFloat()
     }

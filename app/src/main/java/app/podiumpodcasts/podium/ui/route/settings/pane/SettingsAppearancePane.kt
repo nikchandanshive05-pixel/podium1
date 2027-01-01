@@ -2,19 +2,27 @@ package app.podiumpodcasts.podium.ui.route.settings.pane
 
 import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AppRegistration
 import androidx.compose.material.icons.rounded.Colorize
+import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -25,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.podiumpodcasts.podium.R
+import app.podiumpodcasts.podium.ui.component.settings.SettingsListItem
 import app.podiumpodcasts.podium.ui.component.settings.SettingsSwitchListItem
 import app.podiumpodcasts.podium.ui.helper.LocalDatabase
 import app.podiumpodcasts.podium.ui.helper.LocalSettingsRepository
@@ -70,6 +79,58 @@ fun SettingsAppearancePane(
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
         ) {
             item {
+                val themeMode = vm.repository.appearance.themeMode.collectAsState("SYSTEM")
+                val options = listOf(
+                    "SYSTEM" to "System",
+                    "LIGHT" to "Light",
+                    "DARK" to "Dark",
+                    "AMOLED" to "AMOLED"
+                )
+
+                SettingsListItem(
+                    icon = {
+                        Icon(
+                            Icons.Rounded.Contrast,
+                            contentDescription = "Theme mode"
+                        )
+                    },
+                    label = "Theme mode",
+                    supportingContent = {
+                        Column {
+                            Text("Choose light, dark, or true-black AMOLED theme")
+                            Spacer(Modifier.height(12.dp))
+                            SingleChoiceSegmentedButtonRow(
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                options.forEachIndexed { idx, (value, label) ->
+                                    SegmentedButton(
+                                        selected = themeMode.value == value,
+                                        onClick = {
+                                            scope.launch {
+                                                vm.repository.appearance.setThemeMode(value)
+                                            }
+                                        },
+                                        shape = SegmentedButtonDefaults.itemShape(
+                                            index = idx,
+                                            count = options.size
+                                        )
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    index = 0,
+                    count = 3,
+                    onClick = { }
+                )
+            }
+
+            item {
                 val enableArtworkColors =
                     vm.repository.appearance.enableArtworkColors.collectAsState(true)
 
@@ -90,8 +151,8 @@ fun SettingsAppearancePane(
                     label = stringResource(R.string.route_settings_appearance_enable_artwork_colors),
                     description = stringResource(R.string.route_settings_appearance_enable_artwork_colors_description),
 
-                    index = 0,
-                    count = 2
+                    index = 1,
+                    count = 3
                 )
             }
 
@@ -116,8 +177,8 @@ fun SettingsAppearancePane(
                     label = stringResource(R.string.route_settings_appearance_use_alternative_branding),
                     description = stringResource(R.string.route_settings_appearance_use_alternative_branding_description),
 
-                    index = 1,
-                    count = 2
+                    index = 2,
+                    count = 3
                 )
             }
         }

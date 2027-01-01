@@ -1,11 +1,12 @@
 package app.podiumpodcasts.podium.ui.route.content
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -36,6 +37,7 @@ fun LocallyAvailableRoute(
     val vm = viewModel { LocallyAvailableViewModel(db) }
 
     val locallyAvailable = vm.locallyAvailable.collectAsLazyPagingItems()
+    val emptyGridState = rememberLazyGridState()
 
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
@@ -55,14 +57,19 @@ fun LocallyAvailableRoute(
     ) { inset ->
         LazyVerticalGrid(
             state = when(locallyAvailable.itemCount) {
-                0 -> LazyGridState()
+                0 -> emptyGridState
                 else -> vm.lazyGridState
             },
-            columns = GridCells.Adaptive(100.dp),
+            columns = GridCells.Adaptive(112.dp),
             modifier = Modifier.padding(inset),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            items(locallyAvailable.itemCount) {
+            items(
+                count = locallyAvailable.itemCount,
+                key = { locallyAvailable[it]?.origin ?: "local_$it" }
+            ) {
                 val item = locallyAvailable[it] ?: return@items
 
                 PodcastCard(

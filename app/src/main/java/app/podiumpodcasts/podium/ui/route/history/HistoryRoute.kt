@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -80,6 +80,7 @@ fun HistoryRoute(
         .collectAsLazyPagingItems()
 
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val emptyListState = rememberLazyListState()
 
     Scaffold(
         Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -118,7 +119,7 @@ fun HistoryRoute(
                     .padding(inset)
                     .fillMaxSize(),
                 state = when(pager.itemCount) {
-                    0 -> LazyListState()
+                    0 -> emptyListState
                     else -> vm.lazyListState
                 },
                 contentPadding = PaddingValues(16.dp),

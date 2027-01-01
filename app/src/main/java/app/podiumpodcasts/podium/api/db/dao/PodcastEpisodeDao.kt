@@ -3,12 +3,14 @@ package app.podiumpodcasts.podium.api.db.dao
 import androidx.paging.PagingSource
 import androidx.room.Dao
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.RawQuery
 import androidx.room.Transaction
 import androidx.room.Update
 import androidx.sqlite.db.SimpleSQLiteQuery
 import androidx.sqlite.db.SupportSQLiteQuery
+import app.podiumpodcasts.podium.api.db.model.ListItemModel
 import app.podiumpodcasts.podium.api.db.model.PodcastEpisodeBundle
 import app.podiumpodcasts.podium.api.db.model.PodcastEpisodeDownloadModel
 import app.podiumpodcasts.podium.api.db.model.PodcastEpisodeDownloadState
@@ -47,11 +49,13 @@ interface PodcastEpisodeDao {
     @Query("SELECT * FROM podcastEpisode WHERE origin=:origin ORDER BY pubDate DESC")
     fun all(origin: String): Flow<List<PodcastEpisodeBundle>>
 
+    @Transaction
     @RawQuery(
         observedEntities = [
             PodcastEpisodeModel::class,
             PodcastEpisodePlayStateModel::class,
-            PodcastEpisodeDownloadModel::class
+            PodcastEpisodeDownloadModel::class,
+            ListItemModel::class
         ]
     )
     fun queryPaged(query: SupportSQLiteQuery): PagingSource<Int, PodcastEpisodeBundle>
@@ -86,7 +90,12 @@ interface PodcastEpisodeDao {
         filter.forEach { builder.append(" AND ${it.condition}") }
         filterNot.forEach { builder.append(" AND NOT( ${it.condition} )") }
 
-        builder.append(" ORDER BY ${orderBy.value} ${order.value}")
+        val orderByClause = when(orderBy) {
+            PodcastEpisodesOrderBy.DATE -> "${orderBy.value} ${order.value}"
+            PodcastEpisodesOrderBy.TITLE -> "${orderBy.value} COLLATE NOCASE ${order.value}, e.pubDate DESC"
+            PodcastEpisodesOrderBy.DURATION -> "CASE WHEN e.duration < 0 THEN 1 ELSE 0 END, e.duration ${order.value}, e.pubDate DESC"
+        }
+        builder.append(" ORDER BY $orderByClause")
         return SimpleSQLiteQuery(builder.toString(), bindArgs.toTypedArray())
     }
 
@@ -94,6 +103,7 @@ interface PodcastEpisodeDao {
     @Query("SELECT * FROM podcastEpisode WHERE origin=:origin ORDER BY pubDate DESC")
     suspend fun allSync(origin: String): List<PodcastEpisodeBundle>
 
+    @Transaction
     @Query("SELECT * FROM podcastEpisode WHERE origin=:origin ORDER BY pubDate DESC LIMIT :limit OFFSET :offset")
     suspend fun get(origin: String, limit: Int, offset: Int): List<PodcastEpisodeBundle>
 
@@ -101,21 +111,26 @@ interface PodcastEpisodeDao {
     @Query("SELECT * FROM podcastEpisode WHERE new=1 ORDER BY pubDate DESC")
     fun allNew(): PagingSource<Int, PodcastEpisodeBundle>
 
+    @Transaction
     @Query("SELECT * FROM podcastEpisode WHERE new=1 ORDER BY pubDate DESC LIMIT :limit OFFSET :offset")
     fun getNew(limit: Int, offset: Int): List<PodcastEpisodeBundle>
 
     @Query("SELECT id FROM podcastEpisode WHERE origin=:origin")
     suspend fun getEpisodeIds(origin: String): List<String>
 
+    @Transaction
     @Query("SELECT * FROM podcastEpisode WHERE id=:id")
-    fun get(id: String): Flow<PodcastEpisodeBundle>
+    fun get(id: String): Flow<PodcastEpisodeBundle?>
 
+    @Transaction
     @Query("SELECT * FROM podcastEpisode WHERE id=:id")
-    suspend fun getSync(id: String): PodcastEpisodeBundle
+    suspend fun getSync(id: String): PodcastEpisodeBundle?
 
+    @Transaction
     @Query("SELECT * FROM podcastEpisode WHERE origin=:origin AND audioUrl=:audioUrl")
     suspend fun getSyncByOriginAndAudioUrl(origin: String, audioUrl: String): PodcastEpisodeBundle?
 
+    @Transaction
     @Query(
         """
         SELECT * FROM podcastEpisode 
@@ -157,7 +172,7 @@ interface PodcastEpisodeDao {
     @Query("DELETE FROM podcastEpisode WHERE id=:id")
     suspend fun delete(id: String)
 
-    @Insert
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun _insertAll(vararg episodes: PodcastEpisodeModel)
 
     @Query("UPDATE podcastEpisode SET new=1 WHERE id=:id")

@@ -1,6 +1,7 @@
 package app.podiumpodcasts.podium.ui.route.restore
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -30,7 +31,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -62,7 +62,9 @@ fun RestoreRoute() {
         uri?.let { vm.selectFile(context, uri) }
     }
 
-    LaunchedEffect(Unit) { db.close() }
+    BackHandler {
+        vm.restartApp(activity)
+    }
 
     @Composable
     fun SelectBackupFileButton() {

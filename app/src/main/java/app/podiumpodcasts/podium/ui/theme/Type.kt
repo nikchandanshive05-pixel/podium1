@@ -38,7 +38,7 @@ fun googleSansVeryChunky() = FontFamily(
         variationSettings = FontVariation.Settings(
             FontVariation.weight(700),
             FontVariation.grade(100),
-            FontVariation.width(180f)
+            FontVariation.width(118f)
         )
     )
 )
@@ -111,7 +111,7 @@ val Typography = defaultTypography.copy(
     ),
 
     labelSmall = defaultTypography.labelSmall.copy(fontFamily = googleSans()),
-    labelSmallEmphasized = defaultTypography.labelMediumEmphasized.copy(
+    labelSmallEmphasized = defaultTypography.labelSmallEmphasized.copy(
         fontFamily = googleSansVeryChunky()
     ),
 )
