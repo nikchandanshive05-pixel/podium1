@@ -457,8 +457,8 @@ fun PodcastDetailView(
                                                             false -> Icons.Rounded.NotificationsNone
                                                         },
                                                         contentDescription = when(isEnabled) {
-                                                            true -> stringResource(R.string.common_downloading)
-                                                            false -> stringResource(R.string.common_action_download)
+                                                            true -> "Disable notifications"
+                                                            false -> "Enable notifications"
                                                         }
                                                     )
                                                 }

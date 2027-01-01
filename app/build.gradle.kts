@@ -22,7 +22,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "app.podiumpodcasts.podium"
+        applicationId = "com.aurapod.app"
         minSdk = 26
         targetSdk = 36
         versionCode = 1000009

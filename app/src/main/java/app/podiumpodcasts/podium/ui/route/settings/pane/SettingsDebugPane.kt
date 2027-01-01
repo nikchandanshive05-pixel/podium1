@@ -16,6 +16,7 @@ import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Update
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -23,9 +24,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -64,6 +70,9 @@ fun SettingsDebugPane(
     val settingsRepository = LocalSettingsRepository.current
 
     val vm = viewModel { SettingsViewModel(db, settingsRepository) }
+    var showConfirmDeleteLatest by remember { mutableStateOf(false) }
+    var showConfirmDeletePlayed by remember { mutableStateOf(false) }
+    var showConfirmDeleteStats by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -194,17 +203,7 @@ fun SettingsDebugPane(
                     count = 6,
 
                     onClick = {
-                        scope.launch {
-                            val podcasts = db.podcasts().allSync()
-
-                            podcasts.forEach {
-                                val episodes = db.podcastEpisodes().all(it.origin).first()
-
-                                db.podcastEpisodes().delete(episodes.first().episode.id)
-                                db.podcastSubscriptions()
-                                    .storeCacheValues(it.origin, "", "", "")
-                            }
-                        }
+                        showConfirmDeleteLatest = true
                     }
                 )
             }
@@ -241,10 +240,7 @@ fun SettingsDebugPane(
                     count = 6,
 
                     onClick = {
-                        scope.launch {
-                            val fix = DeletePlayedDownloadsWork(context, db)
-                            fix.doWork()
-                        }
+                        showConfirmDeletePlayed = true
                     }
                 )
             }
@@ -261,12 +257,95 @@ fun SettingsDebugPane(
                     count = 6,
 
                     onClick = {
-                        scope.launch {
-                            db.statisticsUpdatePodcastRun().clear()
-                        }
+                        showConfirmDeleteStats = true
                     }
                 )
             }
         }
+    }
+
+    if(showConfirmDeleteLatest) {
+        AlertDialog(
+            onDismissRequest = { showConfirmDeleteLatest = false },
+            title = { Text("Delete latest episodes?") },
+            text = { Text("This deletes the latest episode from every podcast and resets update caches.") },
+            dismissButton = {
+                TextButton(onClick = { showConfirmDeleteLatest = false }) {
+                    Text("Cancel")
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showConfirmDeleteLatest = false
+                        scope.launch {
+                            val podcasts = db.podcasts().allSync()
+
+                            podcasts.forEach {
+                                val episodes = db.podcastEpisodes().all(it.origin).first()
+                                if(episodes.isNotEmpty()) {
+                                    db.podcastEpisodes().delete(episodes.first().episode.id)
+                                    db.podcastSubscriptions()
+                                        .storeCacheValues(it.origin, "", "", "")
+                                }
+                            }
+                        }
+                    }
+                ) {
+                    Text("Delete")
+                }
+            }
+        )
+    }
+
+    if(showConfirmDeletePlayed) {
+        AlertDialog(
+            onDismissRequest = { showConfirmDeletePlayed = false },
+            title = { Text("Delete all played downloads?") },
+            text = { Text("This immediately runs the played downloads cleanup task.") },
+            dismissButton = {
+                TextButton(onClick = { showConfirmDeletePlayed = false }) {
+                    Text("Cancel")
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showConfirmDeletePlayed = false
+                        scope.launch {
+                            val fix = DeletePlayedDownloadsWork(context, db)
+                            fix.doWork()
+                        }
+                    }
+                ) {
+                    Text("Delete")
+                }
+            }
+        )
+    }
+
+    if(showConfirmDeleteStats) {
+        AlertDialog(
+            onDismissRequest = { showConfirmDeleteStats = false },
+            title = { Text("Delete update statistics?") },
+            text = { Text("This resets the update podcast data usage estimate.") },
+            dismissButton = {
+                TextButton(onClick = { showConfirmDeleteStats = false }) {
+                    Text("Cancel")
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showConfirmDeleteStats = false
+                        scope.launch {
+                            db.statisticsUpdatePodcastRun().clear()
+                        }
+                    }
+                ) {
+                    Text("Delete")
+                }
+            }
+        )
     }
 }

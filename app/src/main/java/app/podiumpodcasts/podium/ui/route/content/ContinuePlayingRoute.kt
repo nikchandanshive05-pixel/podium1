@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -60,6 +60,7 @@ fun ContinuePlayingRoute(
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
     val snackbarHostState = remember { SnackbarHostState() }
+    val emptyListState = rememberLazyListState()
 
     Scaffold(
         Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -98,7 +99,7 @@ fun ContinuePlayingRoute(
                     .padding(inset)
                     .fillMaxSize(),
                 state = when(continuePlaying.itemCount) {
-                    0 -> LazyListState()
+                    0 -> emptyListState
                     else -> vm.lazyListState
                 },
                 contentPadding = PaddingValues(16.dp),

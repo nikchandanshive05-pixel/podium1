@@ -1,13 +1,18 @@
 package app.podiumpodcasts.podium.ui.route.library
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -28,11 +33,14 @@ import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -55,11 +63,18 @@ import app.podiumpodcasts.podium.ui.vm.HistoryViewModel
 import app.podiumpodcasts.podium.ui.vm.home.ContinuePlayingViewModel
 import app.podiumpodcasts.podium.ui.vm.home.NewEpisodesViewModel
 import app.podiumpodcasts.podium.ui.vm.library.LibraryViewModel
+import java.util.Locale
 
 private val DownloadsAccent = Color(0xFF38BDF8)
 private val HistoryAccent = Color(0xFF34D399)
 private val ContinuePlayingAccent = Color(0xFF818CF8)
 private val NewEpisodesAccent = Color(0xFFFB7185)
+
+private fun formatListenedDuration(totalSeconds: Long): String {
+    if(totalSeconds < 60L) return "0m"
+    if(totalSeconds < 3600L) return "${totalSeconds / 60L}m"
+    return String.format(Locale.US, "%.1fh", totalSeconds / 3600.0)
+}
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -90,6 +105,11 @@ fun LibraryRoute(
     val continuePlayingPager =
         remember { continuePlayingVm.continuePlaying }.collectAsLazyPagingItems()
     val newEpisodesPager = remember { newEpisodesVm.newEpisodes }.collectAsLazyPagingItems()
+
+    val playedCount by remember(db) { db.podcastEpisodePlayStates().playedCount() }
+        .collectAsState(0)
+    val totalListenedSeconds by remember(db) { db.podcastEpisodePlayStates().totalListenedSeconds() }
+        .collectAsState(0L)
 
     val scrollBehavior = SearchBarDefaults.enterAlwaysSearchBarScrollBehavior()
 
@@ -190,6 +210,77 @@ fun LibraryRoute(
                             badgeContentColor = NewEpisodesAccent,
                             onClick = onClickNewEpisodes
                         )
+                    }
+                }
+            }
+
+            item(span = { GridItemSpan(maxLineSpan) }, key = "listening_stats") {
+                val primaryContainer = MaterialTheme.colorScheme.primaryContainer
+                val surfaceContainerHigh = MaterialTheme.colorScheme.surfaceContainerHigh
+                val outlineColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+                val statsGradient = remember(primaryContainer, surfaceContainerHigh) {
+                    Brush.horizontalGradient(
+                        listOf(
+                            primaryContainer.copy(alpha = 0.30f),
+                            surfaceContainerHigh
+                        )
+                    )
+                }
+
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp),
+                    shape = RoundedCornerShape(18.dp),
+                    color = surfaceContainerHigh,
+                    border = BorderStroke(
+                        width = 0.5.dp,
+                        color = outlineColor
+                    )
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(statsGradient)
+                            .padding(horizontal = 16.dp, vertical = 14.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceEvenly
+                        ) {
+                            ListeningStatColumn(
+                                modifier = Modifier.weight(1f),
+                                value = playedCount.toString(),
+                                label = "Played"
+                            )
+
+                            Box(
+                                modifier = Modifier
+                                    .width(0.5.dp)
+                                    .height(28.dp)
+                                    .background(outlineColor)
+                            )
+
+                            ListeningStatColumn(
+                                modifier = Modifier.weight(1f),
+                                value = formatListenedDuration(totalListenedSeconds),
+                                label = "Listened"
+                            )
+
+                            Box(
+                                modifier = Modifier
+                                    .width(0.5.dp)
+                                    .height(28.dp)
+                                    .background(outlineColor)
+                            )
+
+                            ListeningStatColumn(
+                                modifier = Modifier.weight(1f),
+                                value = continuePlayingPager.itemCount.toString(),
+                                label = "In progress"
+                            )
+                        }
                     }
                 }
             }
@@ -300,5 +391,33 @@ fun LibraryRoute(
 
     if(vm.showListCreateBottomSheet.value) ListCreateBottomSheet {
         vm.showListCreateBottomSheet.value = false
+    }
+}
+
+@Composable
+private fun ListeningStatColumn(
+    modifier: Modifier = Modifier,
+    value: String,
+    label: String
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleLarge.copy(
+                fontWeight = FontWeight.Bold
+            ),
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1
+        )
     }
 }

@@ -1,51 +1,29 @@
-![podium](/images/title_light.png#gh-light-mode-only)
-![podium](/images/title_dark.png#gh-dark-mode-only)
----
-![GitHub](https://img.shields.io/github/license/aimok04/podium?style=for-the-badge) ![GitHub release (latest by date)](https://img.shields.io/github/v/release/aimok04/podium?style=for-the-badge)
+# AuraPod
 
-**podium** is a modern, open-source Podcast app for **Android**, written in Kotlin using Compose.
-The app uses **Material 3 Expressive** design to fit right in with modern Android UI.
+![License](https://img.shields.io/github/license/nikchandanshive05-pixel/podium1?style=for-the-badge)
 
-> [!CAUTION]
-> Keep in mind that *podium* is work in progress software.
-> It is far from feature complete and can contain bugs.
+**AuraPod** is a modern, open-source podcast app for **Android**, written in Kotlin with Jetpack Compose and **Material 3 Expressive** design.
 
+## Features
 
-> [!NOTE]
-> *podium* is still lacking some essential features.
-> Please open up a issue if you have any ideas! :)
+- **Home & Listening Hub** — Pick up right where you left off with Continue Playing, a Hero Resume card, New Episodes, and pull-to-refresh.
+- **Dedicated Subscriptions & Discover Tabs** — Browse your subscribed shows, explore top charts by category, or add private/authenticated RSS feeds directly.
+- **Playback Engine** — ExoPlayer + Media3 with Skip Silence, Volume Boost, per-podcast speed override, skip intro/outro, sleep timer (including End of Episode), active queue reordering, and Android Auto support.
+- **Downloads & Library** — Offline downloads with Wi-Fi/roaming controls, auto-cleanup policies, storage usage breakdown, custom lists, OPML import/export, and listening history.
+- **Sync** — Optional background sync with [**gpodder.net**](https://gpodder.net) or [**nextcloud-gpodder**](https://github.com/thrillfall/nextcloud-gpodder).
+- **Home Screen Widget** — Quick playback control right from your Android home screen.
+- **AMOLED Midnight Theme** — Deep OLED dark surfaces paired with vivid Material 3 accents and optional dynamic artwork theming.
 
-## 🚀 Notable Features
+## Installation
 
-- 📥 **Download** your favorite episodes or enable **auto-download** to always download new episodes.
-- Create **📂 lists** of podcasts or episodes to keep your library organized.
-- **🔍 Discover** new podcasts on the *» Discover «* tab *(powered by Apple Podcasts)*.
-- Listen to your favorite podcasts on the go with **🚘 Android Auto**.
-- **☁️ Sync** your subscriptions and play states with [**gpodder.net**](https://gpodder.net) or [**nextcloud-gpodder**](https://github.com/thrillfall/nextcloud-gpodder).
+Download APK builds from [GitHub Releases](https://github.com/nikchandanshive05-pixel/podium1/releases) or build from source using Android Studio / Gradle.
 
-## 📦 Installation
+## Contributing
 
-[<img src="/images/badge_obtainium.png" alt="Get it on Obtainium" height="80">](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/aimok04/podium)
-[<img src="/images/badge_github.png" alt="Get it on GitHub" height="80">](https://github.com/aimok04/podium/releases)
-[<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" alt="Get it on F-Droid" height="80">](https://f-droid.org/packages/app.podiumpodcasts.podium/)
-[<img src="/images/badge_google.png" alt="Get it on Google Play" height="80">](https://play.google.com/store/apps/details?id=app.podiumpodcasts.podium)
+Contributions, bug reports, and translations are welcome via pull requests and issues on GitHub.
 
-## 🖼️ Impressions
-
-<div>
-    <img height="400" alt="Home" src="/images/screenshots/01.png" />
-    <img height="400" alt="Podcast" src="/images/screenshots/02.png" />
-    <img height="400" alt="Media player" src="/images/screenshots/03.png" />
-    <img height="400" alt="Discover" src="/images/screenshots/04.png" />
-    <img height="400" alt="Library" src="/images/screenshots/05.png" />
-    <img height="400" alt="Downloads" src="/images/screenshots/06.png" />
-</div>
-
-## 🌍 l10n
-
-*podium* isn't available on **Weblate** yet.
-If you still want to contribute a translation, feel free to open a *PR*! :)
-
-## 📜 License
+## License
 
 [GNU General Public License v3.0 or later](/LICENSE)
+
+AuraPod is built on the open-source foundation of the original GPL-3.0 project and continues development independently in this repository. All modifications are distributed under the same GPL-3.0 license.

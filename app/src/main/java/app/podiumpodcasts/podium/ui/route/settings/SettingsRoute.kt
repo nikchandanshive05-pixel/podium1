@@ -20,7 +20,6 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Visibility
-import androidx.compose.material.icons.rounded.VolunteerActivism
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.rounded.Work
 import androidx.compose.material3.AlertDialog
@@ -37,8 +36,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -54,7 +51,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.podiumpodcasts.podium.BuildConfig
 import app.podiumpodcasts.podium.GITHUB_LINK
-import app.podiumpodcasts.podium.KOFI_LINK
 import app.podiumpodcasts.podium.R
 import app.podiumpodcasts.podium.ui.component.common.BackButton
 import app.podiumpodcasts.podium.ui.component.common.ExperimentalBadge
@@ -106,22 +102,6 @@ fun SettingsRoute(
     val uriHandler = LocalUriHandler.current
 
     val vm = viewModel { SettingsViewModel(db, settingsRepository) }
-
-    val updatePodcastsIntervalMinutesState =
-        vm.repository.behavior.updatePodcastsIntervalMinutes.collectAsState(60)
-    LaunchedEffect(updatePodcastsIntervalMinutesState.value) {
-        vm.updateUpdatePodcastsIntervalMinutesSlider(
-            updatePodcastsIntervalMinutesState.value
-        )
-    }
-
-    val deleteDownloadsAfterSecondsState =
-        vm.repository.behavior.deleteDownloadsAfterSeconds.collectAsState(-1)
-    LaunchedEffect(deleteDownloadsAfterSecondsState.value) {
-        vm.updateDeleteDownloadsAfterSlider(
-            deleteDownloadsAfterSecondsState.value
-        )
-    }
 
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
 
@@ -367,7 +347,7 @@ fun SettingsRoute(
                     description = "v${version.first} (${version.second})",
 
                     index = 0,
-                    count = 3,
+                    count = 2,
 
                     onClick = {
                         uriHandler.openUri(GITHUB_LINK)
@@ -392,35 +372,10 @@ fun SettingsRoute(
                     description = "See used software and their licenses",
 
                     index = 1,
-                    count = 3,
+                    count = 2,
 
                     onClick = {
                         onLicenses()
-                    }
-                )
-            }
-
-            item {
-                val accent = Color(0xFFEC4899)
-                SettingsListItem(
-                    leadingContent = {
-                        SettingsIconBadge(tint = accent) {
-                            Icon(
-                                Icons.Rounded.VolunteerActivism,
-                                contentDescription = "",
-                                modifier = Modifier.size(20.dp),
-                                tint = accent
-                            )
-                        }
-                    },
-                    label = "Support the development on Ko-Fi",
-                    description = "You could buy me a coffee over there :)",
-
-                    index = 2,
-                    count = 3,
-
-                    onClick = {
-                        uriHandler.openUri(KOFI_LINK)
                     }
                 )
             }

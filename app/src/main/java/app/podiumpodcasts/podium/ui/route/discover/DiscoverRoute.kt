@@ -14,13 +14,16 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
@@ -30,14 +33,18 @@ import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -74,6 +81,7 @@ import app.podiumpodcasts.podium.ui.vm.discover.DiscoverViewModel
 import app.podiumpodcasts.podium.ui.vm.discover.State
 import app.podiumpodcasts.podium.ui.vm.discover.Topics
 import app.podiumpodcasts.podium.utils.getCountryCode
+import app.podiumpodcasts.podium.utils.rss.PodcastLanguage
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -118,6 +126,8 @@ fun DiscoverRoute(
     val defaultCountryCode = remember { getCountryCode(context) }
     val discoverCountryCode = settingsRepository.behavior.getDiscoverCountryCode(defaultCountryCode)
         .collectAsState(defaultCountryCode)
+    val discoverLanguage = settingsRepository.behavior.discoverLanguage
+        .collectAsState("")
 
     val vm = viewModel<DiscoverViewModel>()
 
@@ -128,11 +138,13 @@ fun DiscoverRoute(
     val chipListState = rememberLazyListState()
 
     val showCountryCodeSelector = remember { mutableStateOf(false) }
+    val showLanguageSelector = remember { mutableStateOf(false) }
 
-    LaunchedEffect(discoverCountryCode.value) {
+    LaunchedEffect(discoverCountryCode.value, discoverLanguage.value) {
         vm.updateCountryCode(
             countryCode = discoverCountryCode.value,
-            currentPage = pagerState.currentPage
+            currentPage = pagerState.currentPage,
+            languageCode = discoverLanguage.value
         )
     }
 
@@ -148,6 +160,16 @@ fun DiscoverRoute(
                 textFieldState = textFieldState,
                 searchBarState = searchBarState,
                 actions = {
+                    IconButton(
+                        onClick = {
+                            showLanguageSelector.value = true
+                        }
+                    ) {
+                        Icon(
+                            Icons.Rounded.Translate,
+                            contentDescription = "Select language"
+                        )
+                    }
                     IconButton(
                         onClick = {
                             showCountryCodeSelector.value = true
@@ -219,10 +241,11 @@ fun DiscoverRoute(
                 Box(
                     Modifier.fillMaxSize()
                 ) {
-                    LaunchedEffect(discoverCountryCode.value, index) {
+                    LaunchedEffect(discoverCountryCode.value, discoverLanguage.value, index) {
                         vm.updatePage(
                             countryCode = discoverCountryCode.value,
                             index = index,
+                            languageCode = discoverLanguage.value,
                             prefetchNext = (index == pagerState.currentPage)
                         )
                     }
@@ -327,6 +350,79 @@ fun DiscoverRoute(
             showCountryCodeSelector.value = false
         }
     )
+
+    if(showLanguageSelector.value) {
+        AlertDialog(
+            onDismissRequest = {
+                showLanguageSelector.value = false
+            },
+            title = {
+                Text("Select language")
+            },
+            text = {
+                LazyColumn(
+                    modifier = Modifier.heightIn(max = 360.dp)
+                ) {
+                    items(PodcastLanguage.entries, key = { it.code.ifEmpty { "all" } }) { language ->
+                        val selected = discoverLanguage.value == language.code
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable {
+                                    scope.launch {
+                                        settingsRepository.behavior.setDiscoverLanguage(language.code)
+                                    }
+                                    showLanguageSelector.value = false
+                                }
+                                .padding(horizontal = 4.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = selected,
+                                onClick = {
+                                    scope.launch {
+                                        settingsRepository.behavior.setDiscoverLanguage(language.code)
+                                    }
+                                    showLanguageSelector.value = false
+                                }
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Column {
+                                Text(
+                                    text = language.nativeName,
+                                    style = MaterialTheme.typography.bodyLarge.copy(
+                                        fontWeight = if(selected) FontWeight.SemiBold else FontWeight.Normal
+                                    ),
+                                    color = if(selected) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    }
+                                )
+                                if(language.nativeName != language.displayName) {
+                                    Text(
+                                        text = language.displayName,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showLanguageSelector.value = false
+                    }
+                ) {
+                    Text(stringResource(R.string.common_done))
+                }
+            }
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

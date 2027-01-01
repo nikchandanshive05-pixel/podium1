@@ -244,19 +244,21 @@ fun OpmlImportingRoute(
                             ) { index ->
                                 val outline = state.file.body.outlines[index]
 
-                                val checked = vm.selectedOrigins.contains(outline.xmlUrl)
-                                val alreadyImported = vm.existingOrigins.contains(outline.xmlUrl)
+                                val xmlUrl = outline.xmlUrl?.takeIf { it.isNotBlank() }
+                                val checked = xmlUrl != null && vm.selectedOrigins.contains(xmlUrl)
+                                val alreadyImported = xmlUrl != null && vm.existingOrigins.contains(xmlUrl)
 
                                 fun toggle() {
+                                    val url = xmlUrl ?: return
                                     if(checked) {
-                                        vm.selectedOrigins.remove(outline.xmlUrl)
+                                        vm.selectedOrigins.remove(url)
                                     } else {
-                                        vm.selectedOrigins.add(outline.xmlUrl!!)
+                                        vm.selectedOrigins.add(url)
                                     }
                                 }
 
                                 SegmentedListItem(
-                                    enabled = !alreadyImported,
+                                    enabled = !alreadyImported && xmlUrl != null,
 
                                     selected = checked,
                                     shapes = ListItemDefaults.segmentedShapes(
@@ -283,7 +285,7 @@ fun OpmlImportingRoute(
 
                                     trailingContent = {
                                         Checkbox(
-                                            enabled = !alreadyImported,
+                                            enabled = !alreadyImported && xmlUrl != null,
                                             checked = checked,
                                             onCheckedChange = {
                                                 toggle()

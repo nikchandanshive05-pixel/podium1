@@ -97,15 +97,16 @@ fun PodcastEpisodeDownloadButton(
     fun inner() {
         AnimatedContent(bundle.download?.state) { state ->
             val values = stateMap[state ?: -1]
+                ?: (Icons.Rounded.Download to R.string.common_action_download)
 
             if(icon) {
                 Icon(
-                    imageVector = values!!.first,
+                    imageVector = values.first,
                     contentDescription = stringResource(values.second)
                 )
             } else {
                 ButtonLabelWithIconInset(
-                    icon = values!!.first,
+                    icon = values.first,
                     label = stringResource(values.second)
                 )
             }

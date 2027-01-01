@@ -8,6 +8,64 @@ import app.podiumpodcasts.podium.utils.sha256
 import com.prof18.rssparser.model.RssChannel
 import com.prof18.rssparser.model.RssItem
 
+enum class PodcastLanguage(
+    val code: String,
+    val displayName: String,
+    val nativeName: String,
+    val searchKeyword: String
+) {
+    ALL("", "All", "All languages", ""),
+    HINDI("hi", "Hindi", "हिन्दी", "Hindi"),
+    ENGLISH("en", "English", "English", "English"),
+    MARATHI("mr", "Marathi", "मराठी", "Marathi"),
+    TAMIL("ta", "Tamil", "தமிழ்", "Tamil"),
+    TELUGU("te", "Telugu", "తెలుగు", "Telugu"),
+    KANNADA("kn", "Kannada", "ಕನ್ನಡ", "Kannada"),
+    MALAYALAM("ml", "Malayalam", "മലയാളം", "Malayalam"),
+    BENGALI("bn", "Bengali", "বাংলা", "Bengali"),
+    GUJARATI("gu", "Gujarati", "ગુજરાતી", "Gujarati"),
+    PUNJABI("pa", "Punjabi", "ਪੰਜਾਬੀ", "Punjabi"),
+    URDU("ur", "Urdu", "اردو", "Urdu"),
+    ODIA("or", "Odia", "ଓଡ଼ିଆ", "Odia"),
+    ASSAMESE("as", "Assamese", "অসমীয়া", "Assamese");
+
+    companion object {
+        fun fromCode(code: String): PodcastLanguage {
+            return entries.firstOrNull { it.code.equals(code, ignoreCase = true) } ?: ALL
+        }
+    }
+}
+
+fun detectLanguageCode(
+    rssLanguage: String?,
+    title: String,
+    description: String
+): String {
+    val trimmedLang = rssLanguage?.trim()
+    if(!trimmedLang.isNullOrBlank()) {
+        val prefix = trimmedLang.substringBefore('-').substringBefore('_').lowercase()
+        if(prefix.isNotBlank()) return prefix
+    }
+
+    val sample = "$title $description"
+    for(ch in sample) {
+        when(ch.code) {
+            in 0x0900..0x097F -> return "hi" // Devanagari
+            in 0x0B80..0x0BFF -> return "ta" // Tamil
+            in 0x0C00..0x0C7F -> return "te" // Telugu
+            in 0x0C80..0x0CFF -> return "kn" // Kannada
+            in 0x0D00..0x0D7F -> return "ml" // Malayalam
+            in 0x0980..0x09FF -> return "bn" // Bengali
+            in 0x0A80..0x0AFF -> return "gu" // Gujarati
+            in 0x0A00..0x0A7F -> return "pa" // Gurmukhi (Punjabi)
+            in 0x0B00..0x0B7F -> return "or" // Odia
+            in 0x0600..0x06FF -> return "ur" // Arabic (Urdu)
+        }
+    }
+
+    return "unknown"
+}
+
 fun RssChannel.toPodcast(
     origin: String,
     fileSize: Long,
@@ -21,7 +79,11 @@ fun RssChannel.toPodcast(
         author = itunesChannelData?.author ?: "",
         imageUrl = image?.url ?: "",
         imageSeedColor = oldPodcast?.imageSeedColor ?: 0,
-        languageCode = "unknown",
+        languageCode = detectLanguageCode(
+            rssLanguage = null,
+            title = title ?: "",
+            description = description ?: ""
+        ),
         fileSize = fileSize,
 
         overrideTitle = oldPodcast?.overrideTitle ?: "",

@@ -9,6 +9,7 @@ import app.podiumpodcasts.podium.api.apple.ApplePodcastClient
 import app.podiumpodcasts.podium.api.apple.model.Genre
 import app.podiumpodcasts.podium.api.model.PodcastPreviewModel
 import app.podiumpodcasts.podium.ui.dialog.bottomsheet.PodcastPreviewBottomSheetState
+import app.podiumpodcasts.podium.utils.rss.PodcastLanguage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -50,7 +51,8 @@ interface State {
     data object Loading : State
     data class Done(
         val result: List<PodcastPreviewModel>,
-        val countryCode: String
+        val countryCode: String,
+        val languageCode: String = ""
     ) : State
 
     data class Error(val error: String) : State
@@ -65,6 +67,8 @@ class DiscoverViewModel : ViewModel() {
     val states = mutableStateMapOf<Int, State>()
 
     private var activeCountryCode: String? = null
+    private var activeLanguageCode: String = ""
+    private var activeCacheKey: String? = null
     private val inFlightJobs = mutableMapOf<Int, Job>()
     private val resolvedFeedUrls = mutableMapOf<String, String>()
     private var lookupJob: Job? = null
@@ -101,15 +105,19 @@ class DiscoverViewModel : ViewModel() {
 
     fun updateCountryCode(
         countryCode: String,
-        currentPage: Int
+        currentPage: Int,
+        languageCode: String = activeLanguageCode
     ) {
-        if(activeCountryCode == countryCode) {
-            updatePage(countryCode, currentPage, prefetchNext = true)
+        val cacheKey = "$countryCode:$languageCode"
+        if(activeCacheKey == cacheKey) {
+            updatePage(countryCode, currentPage, languageCode, prefetchNext = true)
             return
         }
         activeCountryCode = countryCode
+        activeLanguageCode = languageCode
+        activeCacheKey = cacheKey
         resetStates()
-        updatePage(countryCode, currentPage, prefetchNext = true)
+        updatePage(countryCode, currentPage, languageCode, prefetchNext = true)
     }
 
     fun resetStates() {
@@ -123,27 +131,46 @@ class DiscoverViewModel : ViewModel() {
     fun updatePage(
         countryCode: String,
         index: Int,
+        languageCode: String = activeLanguageCode,
         prefetchNext: Boolean = false
     ) {
         if(index !in Topics.entries.indices) return
+        val cacheKey = "$countryCode:$languageCode"
         val state = states[index]
-        if(state is State.Done && state.countryCode == countryCode) return
-        if(inFlightJobs[index]?.isActive == true && activeCountryCode == countryCode) return
+        if(state is State.Done && state.countryCode == countryCode && state.languageCode == languageCode) return
+        if(inFlightJobs[index]?.isActive == true && activeCacheKey == cacheKey) return
 
         activeCountryCode = countryCode
+        activeLanguageCode = languageCode
+        activeCacheKey = cacheKey
         inFlightJobs[index]?.cancel()
         inFlightJobs[index] = viewModelScope.launch {
             val topic = Topics.entries[index]
 
             val nextState = try {
-                val elements = applePodcastClient.topPodcasts.load(
-                    countryCode = countryCode,
-                    genre = topic.genre
-                )
+                val elements = if(languageCode.isBlank()) {
+                    applePodcastClient.topPodcasts.load(
+                        countryCode = countryCode,
+                        genre = topic.genre
+                    )
+                } else {
+                    val language = PodcastLanguage.fromCode(languageCode)
+                    val keyword = language.searchKeyword.ifBlank { languageCode }
+                    val query = if(topic == Topics.ALL) {
+                        "$keyword podcast"
+                    } else {
+                        "$keyword ${topic.name.lowercase().replace('_', ' ')} podcast"
+                    }
+                    applePodcastClient.search.search(
+                        query = query,
+                        countryCode = countryCode
+                    )
+                }
 
                 State.Done(
                     result = elements,
-                    countryCode = countryCode
+                    countryCode = countryCode,
+                    languageCode = languageCode
                 )
             } catch(e: CancellationException) {
                 throw e
@@ -152,10 +179,10 @@ class DiscoverViewModel : ViewModel() {
                 State.Error(e.toString())
             }
 
-            if(activeCountryCode == countryCode) {
+            if(activeCacheKey == cacheKey) {
                 states[index] = nextState
                 if(prefetchNext && nextState is State.Done && index + 1 < Topics.entries.size) {
-                    updatePage(countryCode, index + 1, prefetchNext = false)
+                    updatePage(countryCode, index + 1, languageCode, prefetchNext = false)
                 }
             }
         }

@@ -22,7 +22,11 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -36,6 +40,8 @@ import app.podiumpodcasts.podium.ui.helper.LocalSettingsRepository
 import app.podiumpodcasts.podium.ui.route.settings.SettingsPaneKey
 import app.podiumpodcasts.podium.ui.vm.ExportDatabaseState
 import app.podiumpodcasts.podium.ui.vm.SettingsViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 
 @SuppressLint("ParcelCreator")
@@ -57,6 +63,13 @@ fun SettingsDatabasePane(
 
     val vm = viewModel { SettingsViewModel(db, settingsRepository) }
 
+    var databaseSize by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        databaseSize = withContext(Dispatchers.IO) {
+            vm.calculateDatabaseSize(context) ?: ""
+        }
+    }
+
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
@@ -77,8 +90,6 @@ fun SettingsDatabasePane(
             verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
         ) {
             item {
-                val size = remember { vm.calculateDatabaseSize(context) ?: "" }
-
                 SettingsListItem(
                     icon = {
                         Icon(
@@ -87,7 +98,7 @@ fun SettingsDatabasePane(
                         )
                     },
                     label = stringResource(R.string.route_settings_database_storage_used),
-                    description = size,
+                    description = databaseSize,
                     index = 0,
                     count = 3
                 ) {

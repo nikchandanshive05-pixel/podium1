@@ -63,17 +63,20 @@ class PodiumWidgetProvider : AppWidgetProvider() {
     }
 
     private fun sendPlayPauseToService(context: Context) {
-        val serviceIntent = Intent(Intent.ACTION_MEDIA_BUTTON).apply {
-            setClass(context, PlaybackService::class.java)
-            putExtra(
-                Intent.EXTRA_KEY_EVENT,
-                KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
-            )
-        }
-        try {
-            context.startService(serviceIntent)
-        } catch (_: IllegalStateException) {
-            ContextCompat.startForegroundService(context, serviceIntent)
+        val actions = intArrayOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)
+        for (action in actions) {
+            val serviceIntent = Intent(Intent.ACTION_MEDIA_BUTTON).apply {
+                setClass(context, PlaybackService::class.java)
+                putExtra(
+                    Intent.EXTRA_KEY_EVENT,
+                    KeyEvent(action, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+                )
+            }
+            try {
+                context.startService(serviceIntent)
+            } catch (_: IllegalStateException) {
+                ContextCompat.startForegroundService(context, serviceIntent)
+            }
         }
     }
 
@@ -97,7 +100,7 @@ class PodiumWidgetProvider : AppWidgetProvider() {
         val isPlaying = prefs.getBoolean(KEY_IS_PLAYING, false)
 
         val title = if (cachedTitle.isNullOrBlank()) {
-            context.getString(R.string.app_name)
+            DEFAULT_TITLE
         } else {
             cachedTitle
         }
@@ -159,6 +162,7 @@ class PodiumWidgetProvider : AppWidgetProvider() {
         const val EXTRA_SUBTITLE = "subtitle"
         const val EXTRA_IS_PLAYING = "isPlaying"
 
+        private const val DEFAULT_TITLE = "AuraPod"
         private const val PREFS_NAME = "podium_widget"
         private const val KEY_TITLE = "title"
         private const val KEY_SUBTITLE = "subtitle"

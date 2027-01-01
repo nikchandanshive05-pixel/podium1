@@ -1,5 +1,6 @@
 package app.podiumpodcasts.podium.ui.view.model
 
+import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandIn
@@ -26,6 +27,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Label
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.AudioFile
 import androidx.compose.material.icons.rounded.Link
@@ -35,6 +37,8 @@ import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -48,6 +52,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -86,6 +91,7 @@ import app.podiumpodcasts.podium.ui.component.model.ContentSaveToListButton
 import app.podiumpodcasts.podium.ui.component.model.episode.PodcastEpisodeDownloadButton
 import app.podiumpodcasts.podium.ui.component.model.episode.PodcastEpisodeMarkAsPlayedButton
 import app.podiumpodcasts.podium.ui.component.model.episode.PodcastEpisodePlayButton
+import app.podiumpodcasts.podium.ui.component.model.episode.PodcastEpisodeQueueButton
 import app.podiumpodcasts.podium.ui.dialog.ShimmerAsyncImage
 import app.podiumpodcasts.podium.ui.formatEpisodePlayTime
 import app.podiumpodcasts.podium.ui.formatPubDate
@@ -93,6 +99,8 @@ import app.podiumpodcasts.podium.ui.theme.Typography
 import app.podiumpodcasts.podium.ui.vm.MediaPlayerViewModel
 import app.podiumpodcasts.podium.utils.shareText
 import dev.chrisbanes.haze.hazeEffect
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private val TIMESTAMP_REGEX = Regex("\\b(?:(\\d{1,2}):)?(\\d{1,2}):(\\d{2})\\b")
 
@@ -119,6 +127,7 @@ fun PodcastEpisodeDetailView(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val uriHandler = LocalUriHandler.current
     val mediaPlayerViewModel = viewModel<MediaPlayerViewModel>()
 
@@ -342,6 +351,28 @@ fun PodcastEpisodeDetailView(
 
                             Spacer(Modifier.width(8.dp))
 
+                            PodcastEpisodeQueueButton(
+                                bundle = bundle
+                            )
+
+                            if(mediaPlayerViewModel.isPlayerVisible) {
+                                Spacer(Modifier.width(4.dp))
+
+                                FilledTonalIconButton(
+                                    onClick = {
+                                        mediaPlayerViewModel.playNext(context, bundle)
+                                        Toast.makeText(context, "Playing next", Toast.LENGTH_SHORT).show()
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.PlaylistPlay,
+                                        contentDescription = "Play next"
+                                    )
+                                }
+                            }
+
+                            Spacer(Modifier.width(8.dp))
+
                             ContentSaveToListButton(
                                 contentId = episode.id,
                                 isPodcast = false
@@ -395,7 +426,12 @@ fun PodcastEpisodeDetailView(
                                                             mediaPlayerViewModel.seek(targetMs)
                                                         } else {
                                                             mediaPlayerViewModel.play(context, bundle)
-                                                            mediaPlayerViewModel.seek(targetMs)
+                                                            scope.launch {
+                                                                delay(350)
+                                                                if(mediaPlayerViewModel.metadataEpisodeId == episode.id) {
+                                                                    mediaPlayerViewModel.seek(targetMs)
+                                                                }
+                                                            }
                                                         }
                                                     }
                                                 ),

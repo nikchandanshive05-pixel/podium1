@@ -8,6 +8,7 @@ import androidx.room.Query
 import app.podiumpodcasts.podium.api.db.model.PodcastEpisodePlayStateBundle
 import app.podiumpodcasts.podium.api.db.model.PodcastEpisodePlayStateModel
 import app.podiumpodcasts.podium.api.db.model.PodcastPlayStateBundle
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface PodcastEpisodePlayStateDao {
@@ -51,5 +52,11 @@ interface PodcastEpisodePlayStateDao {
 
     @Query("SELECT * FROM podcastEpisodePlayState WHERE episodeId=:episodeId")
     suspend fun get(episodeId: String): PodcastEpisodePlayStateModel
+
+    @Query("SELECT COUNT(*) FROM podcastEpisodePlayState WHERE played = 1")
+    fun playedCount(): Flow<Int>
+
+    @Query("SELECT COALESCE(SUM(CASE WHEN p.played = 1 AND e.duration > 0 THEN e.duration ELSE p.state END), 0) FROM podcastEpisodePlayState p INNER JOIN podcastEpisode e ON p.episodeId = e.id WHERE p.played = 1 OR p.state > 0")
+    fun totalListenedSeconds(): Flow<Long>
 
 }

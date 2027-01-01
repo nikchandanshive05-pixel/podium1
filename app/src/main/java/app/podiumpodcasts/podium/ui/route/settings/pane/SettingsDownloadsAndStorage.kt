@@ -98,6 +98,14 @@ fun SettingsDownloadsAndStoragePane(
 
     val vm = viewModel { SettingsViewModel(db, settingsRepository) }
 
+    val deleteDownloadsAfterSecondsState =
+        vm.repository.behavior.deleteDownloadsAfterSeconds.collectAsState(-1)
+    LaunchedEffect(deleteDownloadsAfterSecondsState.value) {
+        vm.updateDeleteDownloadsAfterSlider(
+            deleteDownloadsAfterSecondsState.value
+        )
+    }
+
     var downloadsBytes by remember { mutableLongStateOf(0L) }
     var imageCacheBytes by remember { mutableLongStateOf(0L) }
     var databaseBytes by remember { mutableLongStateOf(0L) }

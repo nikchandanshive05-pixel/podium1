@@ -132,6 +132,8 @@ class SettingsSynchronizationViewModel(
         repository.sync.setUsername("")
         repository.sync.setPassword("")
         repository.sync.setAuth("")
+        repository.sync.setTimestampSubscriptions(0L)
+        repository.sync.setTimestampEpisodeActions(0L)
     }
 
 }

@@ -219,11 +219,13 @@ fun LibraryItem(
     icon: ImageVector? = null,
     contentDescription: String = "",
     iconContent: @Composable () -> Unit = {
-        Icon(
-            imageVector = icon!!,
-            contentDescription = contentDescription,
-            Modifier.size(48.dp)
-        )
+        icon?.let {
+            Icon(
+                imageVector = it,
+                contentDescription = contentDescription,
+                Modifier.size(48.dp)
+            )
+        }
     },
     badge: @Composable () -> Unit = { },
     onClick: () -> Unit

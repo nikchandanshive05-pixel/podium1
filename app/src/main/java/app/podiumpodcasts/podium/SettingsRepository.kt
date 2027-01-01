@@ -23,11 +23,14 @@ object SettingsKeys {
     val APPEARANCE_ENABLE_DYNAMIC_COLORS = booleanPreferencesKey("appearance_enable_dynamic_colors")
     val APPEARANCE_USE_ALTERNATIVE_BRANDING =
         booleanPreferencesKey("appearance_use_alternative_branding")
+    val APPEARANCE_THEME_MODE = stringPreferencesKey("appearance_theme_mode")
 
     val BEHAVIOR_PLAYER_PLAYBACK_SPEED =
         floatPreferencesKey("behavior_player_playback_speed")
     val BEHAVIOR_DISCOVER_COUNTRY_CODE =
         stringPreferencesKey("behavior_discover_country_code")
+    val BEHAVIOR_DISCOVER_LANGUAGE =
+        stringPreferencesKey("behavior_discover_language")
     val BEHAVIOR_PLAYER_SEEK_BACK_INCREMENT =
         longPreferencesKey("behavior_player_seek_back_increment")
     val BEHAVIOR_PLAYER_SEEK_FORWARD_INCREMENT =
@@ -121,6 +124,15 @@ class SettingsRepository(val context: Context) {
                 preferences[SettingsKeys.APPEARANCE_USE_ALTERNATIVE_BRANDING] = enable
             }
         }
+
+        val themeMode: Flow<String> = dataStore.data
+            .map { preferences ->
+                preferences[SettingsKeys.APPEARANCE_THEME_MODE] ?: "SYSTEM"
+            }
+
+        suspend fun setThemeMode(mode: String) = dataStore.edit { preferences ->
+            preferences[SettingsKeys.APPEARANCE_THEME_MODE] = mode
+        }
     }
 
     inner class Behavior {
@@ -142,6 +154,15 @@ class SettingsRepository(val context: Context) {
 
         suspend fun setDiscoverCountryCode(cc: String) = dataStore.edit { preferences ->
             preferences[SettingsKeys.BEHAVIOR_DISCOVER_COUNTRY_CODE] = cc
+        }
+
+        val discoverLanguage: Flow<String> = dataStore.data
+            .map { preferences ->
+                preferences[SettingsKeys.BEHAVIOR_DISCOVER_LANGUAGE] ?: ""
+            }
+
+        suspend fun setDiscoverLanguage(languageCode: String) = dataStore.edit { preferences ->
+            preferences[SettingsKeys.BEHAVIOR_DISCOVER_LANGUAGE] = languageCode
         }
 
         val playerSeekBackIncrement: Flow<Long> = dataStore.data

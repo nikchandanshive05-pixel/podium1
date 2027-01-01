@@ -38,9 +38,9 @@ class GpodderClient(
             val os = "Android ${Build.VERSION.RELEASE}"
             val model = Build.MODEL
 
-            val github = "https://github.com/aimok04/podium"
+            val github = "https://github.com/nikchandanshive05-pixel/podium1"
 
-            header(HttpHeaders.USER_AGENT, "podium/$appVersion ($os; $model; +$github)")
+            header(HttpHeaders.USER_AGENT, "AuraPod/$appVersion ($os; $model; +$github)")
             header(HttpHeaders.COOKIE, cookie)
         }
 
