@@ -63,7 +63,7 @@ class HomeSuggestionsViewModel(
                         PodcastLanguage.fromCode(languageCode)
                     } else {
                         subscriptions.firstNotNullOfOrNull { sub ->
-                            val detected = sub.podcast.language.takeIf { it.isNotBlank() && it != "unknown" }
+                            val detected = sub.podcast.languageCode.takeIf { it.isNotBlank() && it != "unknown" }
                                 ?: detectLanguageCode(null, sub.podcast.fetchTitle(), sub.podcast.description)
                             PodcastLanguage.fromCode(detected).takeIf { it != PodcastLanguage.ALL }
                         } ?: PodcastLanguage.ALL
