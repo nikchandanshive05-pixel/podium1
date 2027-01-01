@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -12,6 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -37,6 +40,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,7 +48,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -60,13 +63,17 @@ import app.podiumpodcasts.podium.background.work.PodcastUpdateWork
 import app.podiumpodcasts.podium.ui.component.layout.InfoLayout
 import app.podiumpodcasts.podium.ui.component.layout.Section
 import app.podiumpodcasts.podium.ui.component.media.FloatingMediaPlayerSpacer
+import app.podiumpodcasts.podium.ui.component.model.PodcastPreviewCard
 import app.podiumpodcasts.podium.ui.component.model.episode.PodcastEpisodeListItem
+import app.podiumpodcasts.podium.ui.dialog.bottomsheet.PodcastPreviewBottomSheet
 import app.podiumpodcasts.podium.ui.helper.LocalDatabase
 import app.podiumpodcasts.podium.ui.helper.LocalSettingsRepository
 import app.podiumpodcasts.podium.ui.helper.PagerScaffold
 import app.podiumpodcasts.podium.ui.theme.Typography
 import app.podiumpodcasts.podium.ui.vm.home.ContinuePlayingViewModel
+import app.podiumpodcasts.podium.ui.vm.home.HomeSuggestionsViewModel
 import app.podiumpodcasts.podium.ui.vm.home.NewEpisodesViewModel
+import app.podiumpodcasts.podium.utils.getCountryCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -105,8 +112,24 @@ fun HomeRoute(
     val disableApplePodcastsApi = settingsRepository.privacy.disableApplePodcastsApi
         .collectAsState(false)
 
+    val defaultCountryCode = remember { getCountryCode(context) }
+    val discoverCountryCode = settingsRepository.behavior.getDiscoverCountryCode(defaultCountryCode)
+        .collectAsState(defaultCountryCode)
+    val discoverLanguage = settingsRepository.behavior.discoverLanguage
+        .collectAsState("")
+
     val continuePlayingVm = viewModel { ContinuePlayingViewModel(db) }
     val newEpisodesVm = viewModel { NewEpisodesViewModel(db) }
+    val suggestionsVm = viewModel { HomeSuggestionsViewModel(db) }
+
+    LaunchedEffect(disableApplePodcastsApi.value, discoverCountryCode.value, discoverLanguage.value) {
+        if(!disableApplePodcastsApi.value) {
+            suggestionsVm.loadSuggestions(
+                countryCode = discoverCountryCode.value,
+                languageCode = discoverLanguage.value
+            )
+        }
+    }
 
     val continuePlayingPager = continuePlayingVm.continuePlaying.collectAsLazyPagingItems()
     val newEpisodesPager = newEpisodesVm.newEpisodes.collectAsLazyPagingItems()
@@ -211,6 +234,13 @@ fun HomeRoute(
                         onRefresh = {
                             if(isRefreshing) return@PullToRefreshBox
                             isRefreshing = true
+                            if(!disableApplePodcastsApi.value) {
+                                suggestionsVm.loadSuggestions(
+                                    countryCode = discoverCountryCode.value,
+                                    languageCode = discoverLanguage.value,
+                                    force = true
+                                )
+                            }
                             scope.launch {
                                 try {
                                     withContext(Dispatchers.IO) {
@@ -245,24 +275,10 @@ fun HomeRoute(
                                     },
                                     onClickExpand = { onClickContinuePlaying() }
                                 ) {
-                                    val backgroundColor = MaterialTheme.colorScheme.background
-                                    val fadeBrush = remember(backgroundColor) {
-                                        Brush.verticalGradient(
-                                            0.65f to Color.Transparent,
-                                            1f to backgroundColor
-                                        )
-                                    }
-
                                     val count = continuePlayingPager.itemCount.coerceAtMost(2)
 
                                     Column(
-                                        Modifier
-                                            .padding(start = 16.dp, end = 16.dp)
-                                            .drawWithContent {
-                                                drawContent()
-
-                                                if(continuePlayingPager.itemCount > 2) drawRect(fadeBrush)
-                                            },
+                                        Modifier.padding(start = 16.dp, end = 16.dp),
                                         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
                                     ) {
                                         repeat(count) {
@@ -353,24 +369,10 @@ fun HomeRoute(
                                     },
                                     onClickExpand = { onClickNewEpisodes() }
                                 ) {
-                                    val backgroundColor = MaterialTheme.colorScheme.background
-                                    val fadeBrush = remember(backgroundColor) {
-                                        Brush.verticalGradient(
-                                            0.65f to Color.Transparent,
-                                            1f to backgroundColor
-                                        )
-                                    }
-
                                     val count = newEpisodesPager.itemCount.coerceAtMost(2)
 
                                     Column(
-                                        Modifier
-                                            .padding(start = 16.dp, end = 16.dp)
-                                            .drawWithContent {
-                                                drawContent()
-
-                                                if(newEpisodesPager.itemCount > 2) drawRect(fadeBrush)
-                                            },
+                                        Modifier.padding(start = 16.dp, end = 16.dp),
                                         verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)
                                     ) {
                                         repeat(count) {
@@ -397,6 +399,34 @@ fun HomeRoute(
                                 }
                             }
 
+                            if(!disableApplePodcastsApi.value && suggestionsVm.suggestions.isNotEmpty()) item(
+                                key = "SUGGESTED_FOR_YOU"
+                            ) {
+                                Section(
+                                    modifier = Modifier.animateItem(),
+                                    title = "Suggested for you",
+                                    onClickExpand = { onClickDiscover() }
+                                ) {
+                                    LazyRow(
+                                        contentPadding = PaddingValues(horizontal = 16.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        itemsIndexed(
+                                            items = suggestionsVm.suggestions,
+                                            key = { index, item -> "${item.fetchUrl}_$index" }
+                                        ) { _, item ->
+                                            PodcastPreviewCard(
+                                                modifier = Modifier.width(120.dp),
+                                                podcast = item,
+                                                onClick = {
+                                                    suggestionsVm.clickSuggestion(item)
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
                             item {
                                 FloatingMediaPlayerSpacer()
                             }
@@ -405,4 +435,11 @@ fun HomeRoute(
             }
         }
     }
+
+    PodcastPreviewBottomSheet(
+        state = suggestionsVm.previewBottomSheetState,
+        onOpenPodcast = {
+            onClickPodcast(it.origin)
+        }
+    )
 }

@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -14,6 +16,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Badge
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -38,7 +41,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import app.podiumpodcasts.podium.R
 import app.podiumpodcasts.podium.ui.component.common.BackButton
 import app.podiumpodcasts.podium.ui.component.media.FloatingMediaPlayerSpacer
-import app.podiumpodcasts.podium.ui.component.model.SubscriptionCard
+import app.podiumpodcasts.podium.ui.component.model.PodcastCard
 import app.podiumpodcasts.podium.ui.helper.LocalDatabase
 import app.podiumpodcasts.podium.ui.vm.home.SubscriptionsViewModel
 import app.podiumpodcasts.podium.utils.rss.PodcastLanguage
@@ -148,11 +151,11 @@ fun SubscriptionsRoute(
                     subscriptions.itemCount == 0 -> emptyGridState
                     else -> vm.lazyGridState
                 },
-                columns = GridCells.Adaptive(112.dp),
+                columns = GridCells.Fixed(3),
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 if(selectedLanguageCode.isBlank()) {
                     items(
@@ -161,8 +164,19 @@ fun SubscriptionsRoute(
                     ) {
                         val item = subscriptions[it] ?: return@items
 
-                        SubscriptionCard(
-                            bundle = item,
+                        PodcastCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            podcast = item.podcast,
+                            fillWidth = true,
+                            badge = {
+                                if(item.subscription.newEpisodes > 0) Badge(
+                                    Modifier.offset((-5).dp, 5.dp)
+                                ) {
+                                    Text(
+                                        text = item.subscription.newEpisodes.toString()
+                                    )
+                                }
+                            },
                             onClick = { onClickPodcast(item.podcast.origin) }
                         )
                     }
@@ -171,8 +185,19 @@ fun SubscriptionsRoute(
                         items = filteredItems,
                         key = { it.podcast.origin }
                     ) { item ->
-                        SubscriptionCard(
-                            bundle = item,
+                        PodcastCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            podcast = item.podcast,
+                            fillWidth = true,
+                            badge = {
+                                if(item.subscription.newEpisodes > 0) Badge(
+                                    Modifier.offset((-5).dp, 5.dp)
+                                ) {
+                                    Text(
+                                        text = item.subscription.newEpisodes.toString()
+                                    )
+                                }
+                            },
                             onClick = { onClickPodcast(item.podcast.origin) }
                         )
                     }

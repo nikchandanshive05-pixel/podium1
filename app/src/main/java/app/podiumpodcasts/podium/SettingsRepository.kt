@@ -31,6 +31,8 @@ object SettingsKeys {
         stringPreferencesKey("behavior_discover_country_code")
     val BEHAVIOR_DISCOVER_LANGUAGE =
         stringPreferencesKey("behavior_discover_language")
+    val BEHAVIOR_DISCOVER_SEARCH_HISTORY =
+        stringPreferencesKey("behavior_discover_search_history")
     val BEHAVIOR_PLAYER_SEEK_BACK_INCREMENT =
         longPreferencesKey("behavior_player_seek_back_increment")
     val BEHAVIOR_PLAYER_SEEK_FORWARD_INCREMENT =
@@ -241,6 +243,52 @@ class SettingsRepository(val context: Context) {
 
         suspend fun setDeleteDownloadsAfterSeconds(seconds: Int) = dataStore.edit { preferences ->
             preferences[SettingsKeys.BEHAVIOR_DELETE_DOWNLOADS_AFTER_SECONDS] = seconds
+        }
+
+        val discoverSearchHistory: Flow<List<String>> = dataStore.data
+            .map { preferences ->
+                preferences[SettingsKeys.BEHAVIOR_DISCOVER_SEARCH_HISTORY]
+                    ?.split("\n")
+                    ?.filter { it.isNotBlank() }
+                    ?: emptyList()
+            }
+
+        suspend fun addDiscoverSearchQuery(query: String) {
+            val cleaned = query.replace("\n", " ").replace("\r", " ").trim()
+            if(cleaned.isBlank()) return
+
+            dataStore.edit { preferences ->
+                val current = preferences[SettingsKeys.BEHAVIOR_DISCOVER_SEARCH_HISTORY]
+                    ?.split("\n")
+                    ?.filter { it.isNotBlank() }
+                    ?: emptyList()
+
+                val updated = (listOf(cleaned) + current.filterNot {
+                    it.equals(cleaned, ignoreCase = true)
+                }).take(15)
+
+                preferences[SettingsKeys.BEHAVIOR_DISCOVER_SEARCH_HISTORY] =
+                    updated.joinToString("\n")
+            }
+        }
+
+        suspend fun removeDiscoverSearchQuery(query: String) {
+            dataStore.edit { preferences ->
+                val current = preferences[SettingsKeys.BEHAVIOR_DISCOVER_SEARCH_HISTORY]
+                    ?.split("\n")
+                    ?.filter { it.isNotBlank() }
+                    ?: emptyList()
+
+                val updated = current.filterNot { it.equals(query, ignoreCase = true) }
+                preferences[SettingsKeys.BEHAVIOR_DISCOVER_SEARCH_HISTORY] =
+                    updated.joinToString("\n")
+            }
+        }
+
+        suspend fun clearDiscoverSearchHistory() {
+            dataStore.edit { preferences ->
+                preferences.remove(SettingsKeys.BEHAVIOR_DISCOVER_SEARCH_HISTORY)
+            }
         }
     }
 

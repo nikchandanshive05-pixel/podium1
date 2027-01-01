@@ -63,4 +63,9 @@ class DiscoverSearchViewModel(
         }
     }
 
+    fun clearResults() {
+        searchJob?.cancel()
+        state.value = DiscoverSearchState.Idle
+    }
+
 }

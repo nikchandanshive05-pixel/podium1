@@ -9,6 +9,8 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -38,6 +40,7 @@ fun PodcastCard(
     modifier: Modifier = Modifier,
     podcast: PodcastModel,
     badge: @Composable () -> Unit = { },
+    fillWidth: Boolean = false,
     onClick: () -> Unit
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -53,30 +56,49 @@ fun PodcastCard(
         contentAlignment = Alignment.Center
     ) {
         Box(
-            modifier = Modifier.graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
+            modifier = (if(fillWidth) Modifier.fillMaxWidth() else Modifier)
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                }
         ) {
             Column(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(16.dp))
-                    .clickable(
-                        interactionSource = interactionSource,
-                        indication = LocalIndication.current,
-                        onClick = onClick
-                    )
-                    .padding(8.dp)
-                    .width(112.dp)
+                modifier = if(fillWidth) {
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .clickable(
+                            interactionSource = interactionSource,
+                            indication = LocalIndication.current,
+                            onClick = onClick
+                        )
+                        .padding(4.dp)
+                } else {
+                    Modifier
+                        .clip(RoundedCornerShape(16.dp))
+                        .clickable(
+                            interactionSource = interactionSource,
+                            indication = LocalIndication.current,
+                            onClick = onClick
+                        )
+                        .padding(8.dp)
+                        .width(112.dp)
+                }
             ) {
                 Surface(
+                    modifier = if(fillWidth) Modifier.fillMaxWidth() else Modifier,
                     shape = artworkShape,
                     shadowElevation = 4.dp,
                     color = MaterialTheme.colorScheme.surfaceContainerHigh
                 ) {
                     ShimmerAsyncImage(
-                        modifier = Modifier
-                            .size(112.dp)
+                        modifier = (if(fillWidth) {
+                            Modifier
+                                .fillMaxWidth()
+                                .aspectRatio(1f)
+                        } else {
+                            Modifier.size(112.dp)
+                        })
                             .clip(artworkShape)
                             .border(
                                 width = 0.5.dp,
