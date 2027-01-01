@@ -1,24 +1,35 @@
 package app.podiumpodcasts.podium.ui.dialog.bottomsheet.media
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ClearAll
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.podiumpodcasts.podium.ui.component.common.SwitchableDynamicMaterialExpressiveTheme
@@ -70,12 +81,34 @@ fun MediaPlayerQueueBottomSheet(
                 contentPadding = PaddingValues(16.dp)
             ) {
                 item {
-                    Text(
+                    Row(
                         modifier = Modifier.fillMaxWidth(),
-                        text = "Next up",
-                        style = Typography.headlineMedium,
-                        textAlign = TextAlign.Center
-                    )
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "Next up",
+                            style = Typography.headlineMedium
+                        )
+
+                        if(vm.queue.isNotEmpty()) {
+                            TextButton(
+                                onClick = {
+                                    vm.clearQueue()
+                                }
+                            ) {
+                                Icon(
+                                    modifier = Modifier.size(18.dp),
+                                    imageVector = Icons.Rounded.ClearAll,
+                                    contentDescription = null
+                                )
+
+                                Spacer(Modifier.width(6.dp))
+
+                                Text(text = "Clear queue")
+                            }
+                        }
+                    }
                 }
 
                 item {
@@ -92,21 +125,61 @@ fun MediaPlayerQueueBottomSheet(
                     val mediaItem = vm.rememberMediaItemAt(index)
 
                     mediaItem?.let {
-                        MediaItemListItem(
-                            mediaItem = mediaItem,
-                            index = queueIndexIndex,
-                            count = vm.queueIndex.size,
-                            onClick = {
-                                scope.launch {
-                                    sheetState.hide()
-                                    onDismiss()
-                                    onOpenEpisode(
-                                        mediaItem.getOrigin(),
-                                        mediaItem.getEpisodeId()
-                                    )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            MediaItemListItem(
+                                modifier = Modifier.weight(1f),
+                                mediaItem = mediaItem,
+                                index = queueIndexIndex,
+                                count = vm.queueIndex.size,
+                                onClick = {
+                                    scope.launch {
+                                        sheetState.hide()
+                                        onDismiss()
+                                        onOpenEpisode(
+                                            mediaItem.getOrigin(),
+                                            mediaItem.getEpisodeId()
+                                        )
+                                    }
+                                }
+                            )
+
+                            if(vm.queueIndex.size > 1) {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    IconButton(
+                                        modifier = Modifier.size(32.dp),
+                                        enabled = queueIndexIndex > 0,
+                                        onClick = {
+                                            vm.moveQueueItem(queueIndexIndex, queueIndexIndex - 1)
+                                        }
+                                    ) {
+                                        Icon(
+                                            modifier = Modifier.size(20.dp),
+                                            imageVector = Icons.Rounded.KeyboardArrowUp,
+                                            contentDescription = "Move up"
+                                        )
+                                    }
+
+                                    IconButton(
+                                        modifier = Modifier.size(32.dp),
+                                        enabled = queueIndexIndex < vm.queueIndex.lastIndex,
+                                        onClick = {
+                                            vm.moveQueueItem(queueIndexIndex, queueIndexIndex + 1)
+                                        }
+                                    ) {
+                                        Icon(
+                                            modifier = Modifier.size(20.dp),
+                                            imageVector = Icons.Rounded.KeyboardArrowDown,
+                                            contentDescription = "Move down"
+                                        )
+                                    }
                                 }
                             }
-                        )
+                        }
                     }
                 }
             }

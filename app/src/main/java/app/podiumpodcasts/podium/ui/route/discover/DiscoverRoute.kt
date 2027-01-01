@@ -85,6 +85,13 @@ fun DiscoverRoute(
                         text = stringResource(R.string.route_settings_privacy_disable_apple_podcasts_api_description),
                         textAlign = TextAlign.Center
                     )
+                    Text(
+                        modifier = Modifier.padding(top = 8.dp),
+                        text = "Apple Podcasts discovery is currently disabled. You can still add any podcast via RSS URL or OPML from Home → Add.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
                 }
             )
         }

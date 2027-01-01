@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -29,15 +30,20 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -53,8 +59,10 @@ import app.podiumpodcasts.podium.ui.component.settings.SettingsListItem
 import app.podiumpodcasts.podium.ui.component.settings.SettingsSecondsSliderListItem
 import app.podiumpodcasts.podium.ui.component.settings.SettingsSwitchListItem
 import app.podiumpodcasts.podium.ui.helper.LocalDatabase
+import app.podiumpodcasts.podium.ui.helper.LocalSettingsRepository
 import app.podiumpodcasts.podium.ui.vm.PodcastSettingsViewModel
 import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -63,6 +71,7 @@ fun PodcastSettingsView(
     onBack: () -> Unit
 ) {
     val db = LocalDatabase.current
+    val settingsRepository = LocalSettingsRepository.current
 
     val vm = viewModel<PodcastSettingsViewModel>()
 
@@ -264,7 +273,7 @@ fun PodcastSettingsView(
                     },
 
                     index = 0,
-                    count = 2
+                    count = 3
                 )
             }
 
@@ -291,7 +300,74 @@ fun PodcastSettingsView(
                     },
 
                     index = 1,
-                    count = 2
+                    count = 3
+                )
+            }
+
+            item {
+                val savedSpeed by remember(podcast.origin) {
+                    settingsRepository.playback.getPodcastSpeed(podcast.origin)
+                }.collectAsState(0f)
+
+                var sliderSpeed by remember { mutableFloatStateOf(1f) }
+                LaunchedEffect(savedSpeed) {
+                    if(savedSpeed > 0f) {
+                        sliderSpeed = savedSpeed.coerceIn(0.5f, 3.0f)
+                    }
+                }
+
+                val speedLabel = if(savedSpeed <= 0f) {
+                    "Global default"
+                } else {
+                    val formatted = "%.2f".format(sliderSpeed).trimEnd('0').trimEnd('.')
+                    "${formatted}x"
+                }
+
+                SettingsListItem(
+                    icon = {
+                        Icon(
+                            Icons.Rounded.Speed,
+                            "Playback speed"
+                        )
+                    },
+                    label = "Playback speed",
+                    supportingContent = {
+                        Column {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    modifier = Modifier.weight(1f),
+                                    text = speedLabel
+                                )
+
+                                TextButton(
+                                    enabled = savedSpeed > 0f,
+                                    onClick = {
+                                        sliderSpeed = 1f
+                                        vm.setPodcastSpeed(settingsRepository, podcast, 0f)
+                                    }
+                                ) {
+                                    Text("Use global")
+                                }
+                            }
+
+                            Slider(
+                                value = sliderSpeed,
+                                onValueChange = { raw ->
+                                    sliderSpeed = ((raw * 4f).roundToInt() / 4f).coerceIn(0.5f, 3.0f)
+                                },
+                                valueRange = 0.5f..3.0f,
+                                steps = 9,
+                                onValueChangeFinished = {
+                                    vm.setPodcastSpeed(settingsRepository, podcast, sliderSpeed)
+                                }
+                            )
+                        }
+                    },
+                    index = 2,
+                    count = 3,
+                    onClick = { }
                 )
             }
         }

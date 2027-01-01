@@ -1,6 +1,7 @@
 package app.podiumpodcasts.podium.ui.route.settings.pane
 
 import android.annotation.SuppressLint
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -13,7 +14,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoDelete
 import androidx.compose.material.icons.rounded.CleaningServices
+import androidx.compose.material.icons.rounded.DataUsage
+import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.FileDownload
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.SignalCellularAlt
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -21,19 +25,31 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.podiumpodcasts.podium.R
+import app.podiumpodcasts.podium.manager.DatabaseManager
+import app.podiumpodcasts.podium.manager.DownloadManager
+import app.podiumpodcasts.podium.ui.component.settings.SettingsListItem
 import app.podiumpodcasts.podium.ui.component.settings.SettingsSliderListItem
 import app.podiumpodcasts.podium.ui.component.settings.SettingsSwitchListItem
+import app.podiumpodcasts.podium.ui.formatFileSize
 import app.podiumpodcasts.podium.ui.helper.LocalDatabase
 import app.podiumpodcasts.podium.ui.helper.LocalSettingsRepository
 import app.podiumpodcasts.podium.ui.route.settings.RoamingWarningDialog
@@ -41,12 +57,33 @@ import app.podiumpodcasts.podium.ui.route.settings.SettingsPaneKey
 import app.podiumpodcasts.podium.ui.vm.DeleteDownloadsAfterValues
 import app.podiumpodcasts.podium.ui.vm.RoamingWarningDialogState
 import app.podiumpodcasts.podium.ui.vm.SettingsViewModel
+import coil3.SingletonImageLoader
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import java.io.File
 
 @SuppressLint("ParcelCreator")
 @Serializable
 class SettingsDownloadsAndStorageKey : SettingsPaneKey()
+
+private fun calculateDirectorySize(dir: File): Long {
+    if(!dir.exists()) return 0L
+    if(dir.isFile) return dir.length()
+    return dir.walkTopDown()
+        .filter { it.isFile }
+        .sumOf { it.length() }
+}
+
+private fun calculateDatabaseBytes(context: Context): Long {
+    val dbFile = DatabaseManager.getDatabaseFile(context) ?: return 0L
+    val walFile = File(dbFile.path + "-wal")
+    val shmFile = File(dbFile.path + "-shm")
+    return listOf(dbFile, walFile, shmFile)
+        .filter { it.exists() }
+        .sumOf { it.length() }
+}
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -60,6 +97,30 @@ fun SettingsDownloadsAndStoragePane(
     val settingsRepository = LocalSettingsRepository.current
 
     val vm = viewModel { SettingsViewModel(db, settingsRepository) }
+
+    var downloadsBytes by remember { mutableLongStateOf(0L) }
+    var imageCacheBytes by remember { mutableLongStateOf(0L) }
+    var databaseBytes by remember { mutableLongStateOf(0L) }
+    var isClearingCache by remember { mutableStateOf(false) }
+
+    suspend fun refreshStorageSizes() {
+        val (dl, img, dbSize) = withContext(Dispatchers.IO) {
+            val downloadsDir = DownloadManager.getDownloadsDirectory(context)
+            val cacheDir = context.cacheDir.resolve("image_cache")
+            Triple(
+                calculateDirectorySize(downloadsDir),
+                calculateDirectorySize(cacheDir),
+                calculateDatabaseBytes(context)
+            )
+        }
+        downloadsBytes = dl
+        imageCacheBytes = img
+        databaseBytes = dbSize
+    }
+
+    LaunchedEffect(Unit) {
+        refreshStorageSizes()
+    }
 
     Scaffold(
         topBar = {
@@ -235,6 +296,86 @@ fun SettingsDownloadsAndStoragePane(
 
                     index = 1,
                     count = 2
+                )
+            }
+
+            item {
+                Spacer(Modifier.height(16.dp))
+                Text(
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
+                    text = "Storage usage",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+
+            item {
+                SettingsListItem(
+                    icon = {
+                        Icon(
+                            Icons.Rounded.DownloadDone,
+                            contentDescription = "Downloaded episodes"
+                        )
+                    },
+                    label = "Downloaded episodes",
+                    description = formatFileSize(downloadsBytes),
+                    index = 0,
+                    count = 3,
+                    onClick = { }
+                )
+            }
+
+            item {
+                SettingsListItem(
+                    icon = {
+                        Icon(
+                            Icons.Rounded.Image,
+                            contentDescription = "Image cache"
+                        )
+                    },
+                    label = "Image cache",
+                    description = formatFileSize(imageCacheBytes),
+                    trailingContent = {
+                        TextButton(
+                            enabled = !isClearingCache && imageCacheBytes > 0L,
+                            onClick = {
+                                if(isClearingCache) return@TextButton
+                                isClearingCache = true
+                                scope.launch {
+                                    try {
+                                        SingletonImageLoader.get(context).memoryCache?.clear()
+                                        withContext(Dispatchers.IO) {
+                                            context.cacheDir.resolve("image_cache").deleteRecursively()
+                                        }
+                                        refreshStorageSizes()
+                                    } finally {
+                                        isClearingCache = false
+                                    }
+                                }
+                            }
+                        ) {
+                            Text(if(isClearingCache) "Clearing…" else "Clear cache")
+                        }
+                    },
+                    index = 1,
+                    count = 3,
+                    onClick = { }
+                )
+            }
+
+            item {
+                SettingsListItem(
+                    icon = {
+                        Icon(
+                            Icons.Rounded.DataUsage,
+                            contentDescription = "Database"
+                        )
+                    },
+                    label = "Database",
+                    description = formatFileSize(databaseBytes),
+                    index = 2,
+                    count = 3,
+                    onClick = { }
                 )
             }
         }

@@ -71,6 +71,20 @@
             </intent-filter>
         </receiver>
 
+        <receiver
+            android:name=".background.widget.PodiumWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_podium_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="app.podiumpodcasts.podium.WIDGET_UPDATE" />
+                <action android:name="app.podiumpodcasts.podium.WIDGET_PLAY_PAUSE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/podium_widget_info" />
+        </receiver>
+
         <!-- Android Auto -->
 
         <meta-data

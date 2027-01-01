@@ -72,9 +72,12 @@ class MediaLibrarySessionCallback(
         val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
             .add(SessionCommand(COMMAND_SLEEP_TIMER_SET, Bundle.EMPTY))
             .add(SessionCommand(COMMAND_SLEEP_TIMER_GET, Bundle.EMPTY))
+            .add(SessionCommand(COMMAND_SLEEP_TIMER_END_OF_EPISODE, Bundle.EMPTY))
             .add(SessionCommand(COMMAND_CYCLE_SPEED, Bundle.EMPTY))
             .add(SessionCommand(COMMAND_SET_SEEK_BACK_INCREMENT, Bundle.EMPTY))
             .add(SessionCommand(COMMAND_SET_SEEK_FORWARD_INCREMENT, Bundle.EMPTY))
+            .add(SessionCommand(COMMAND_SET_SKIP_SILENCE, Bundle.EMPTY))
+            .add(SessionCommand(COMMAND_SET_VOLUME_BOOST, Bundle.EMPTY))
             .add(SessionCommand.COMMAND_CODE_LIBRARY_GET_CHILDREN)
             .add(SessionCommand.COMMAND_CODE_LIBRARY_GET_ITEM)
             .add(SessionCommand.COMMAND_CODE_LIBRARY_GET_LIBRARY_ROOT)
@@ -113,10 +116,20 @@ class MediaLibrarySessionCallback(
             COMMAND_SLEEP_TIMER_GET -> {
                 val extras = Bundle().apply {
                     putLong("trigger", service.sleepTimerTrigger ?: 0L)
+                    putBoolean("endOfEpisode", service.sleepAtEndOfEpisode)
                 }
 
                 return Futures.immediateFuture(
                     SessionResult(SessionResult.RESULT_SUCCESS, extras)
+                )
+            }
+
+            COMMAND_SLEEP_TIMER_END_OF_EPISODE -> {
+                val enabled = customCommand.customExtras.getBoolean("enabled", false)
+                service.setSleepTimerEndOfEpisode(enabled)
+
+                return Futures.immediateFuture(
+                    SessionResult(SessionResult.RESULT_SUCCESS)
                 )
             }
 
@@ -144,6 +157,24 @@ class MediaLibrarySessionCallback(
             COMMAND_SET_SEEK_FORWARD_INCREMENT -> {
                 val increment = customCommand.customExtras.getLong("increment")
                 (session.player as? ExoPlayer)?.setSeekForwardIncrementMs(increment)
+
+                return Futures.immediateFuture(
+                    SessionResult(SessionResult.RESULT_SUCCESS)
+                )
+            }
+
+            COMMAND_SET_SKIP_SILENCE -> {
+                val enabled = customCommand.customExtras.getBoolean("enabled", false)
+                service.setSkipSilence(enabled)
+
+                return Futures.immediateFuture(
+                    SessionResult(SessionResult.RESULT_SUCCESS)
+                )
+            }
+
+            COMMAND_SET_VOLUME_BOOST -> {
+                val enabled = customCommand.customExtras.getBoolean("enabled", false)
+                service.setVolumeBoost(enabled)
 
                 return Futures.immediateFuture(
                     SessionResult(SessionResult.RESULT_SUCCESS)

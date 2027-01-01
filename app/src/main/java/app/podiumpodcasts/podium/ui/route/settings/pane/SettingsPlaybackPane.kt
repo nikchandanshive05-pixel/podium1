@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Replay
+import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -27,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.podiumpodcasts.podium.R
 import app.podiumpodcasts.podium.ui.component.settings.SettingsSecondsSliderListItem
+import app.podiumpodcasts.podium.ui.component.settings.SettingsSwitchListItem
 import app.podiumpodcasts.podium.ui.custom.icons.Forward
 import app.podiumpodcasts.podium.ui.helper.LocalDatabase
 import app.podiumpodcasts.podium.ui.helper.LocalSettingsRepository
@@ -101,7 +104,7 @@ fun SettingsPlaybackPane(
                     },
 
                     index = 0,
-                    count = 2
+                    count = 4
                 )
             }
 
@@ -135,7 +138,55 @@ fun SettingsPlaybackPane(
                     },
 
                     index = 1,
-                    count = 2
+                    count = 4
+                )
+            }
+
+            item {
+                val skipSilence = vm.repository.playback.skipSilence.collectAsState(false)
+
+                SettingsSwitchListItem(
+                    checked = skipSilence.value,
+                    onCheckedChange = { enabled ->
+                        scope.launch {
+                            vm.repository.playback.setSkipSilence(enabled)
+                            mediaPlayerViewModel.updateSkipSilence(enabled)
+                        }
+                    },
+                    icon = {
+                        Icon(
+                            Icons.Rounded.GraphicEq,
+                            contentDescription = "Skip silence"
+                        )
+                    },
+                    label = "Skip silence",
+                    description = "Automatically trim quiet pauses in episodes",
+                    index = 2,
+                    count = 4
+                )
+            }
+
+            item {
+                val volumeBoost = vm.repository.playback.volumeBoost.collectAsState(false)
+
+                SettingsSwitchListItem(
+                    checked = volumeBoost.value,
+                    onCheckedChange = { enabled ->
+                        scope.launch {
+                            vm.repository.playback.setVolumeBoost(enabled)
+                            mediaPlayerViewModel.updateVolumeBoost(enabled)
+                        }
+                    },
+                    icon = {
+                        Icon(
+                            Icons.Rounded.VolumeUp,
+                            contentDescription = "Volume boost"
+                        )
+                    },
+                    label = "Volume boost",
+                    description = "Boost quieter voices for easier listening",
+                    index = 3,
+                    count = 4
                 )
             }
         }

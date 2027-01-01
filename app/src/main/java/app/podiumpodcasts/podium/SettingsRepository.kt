@@ -61,6 +61,9 @@ object SettingsKeys {
     val DEBUG_ENABLE_UPDATE_NOTIFICATION = booleanPreferencesKey("debug_enable_update_notification")
     val DEBUG_ENABLE_NIGHTLY_NOTIFICATION =
         booleanPreferencesKey("debug_enable_nightly_notification")
+
+    val PLAYBACK_SKIP_SILENCE = booleanPreferencesKey("playback_skip_silence")
+    val PLAYBACK_VOLUME_BOOST = booleanPreferencesKey("playback_volume_boost")
 }
 
 class SettingsRepository(val context: Context) {
@@ -69,6 +72,7 @@ class SettingsRepository(val context: Context) {
 
     val appearance = Appearance()
     val behavior = Behavior()
+    val playback = Playback()
     val sync = Sync()
     val privacy = Privacy()
     val debug = Debug()
@@ -216,6 +220,40 @@ class SettingsRepository(val context: Context) {
 
         suspend fun setDeleteDownloadsAfterSeconds(seconds: Int) = dataStore.edit { preferences ->
             preferences[SettingsKeys.BEHAVIOR_DELETE_DOWNLOADS_AFTER_SECONDS] = seconds
+        }
+    }
+
+    inner class Playback {
+        val skipSilence: Flow<Boolean> = dataStore.data
+            .map { preferences ->
+                preferences[SettingsKeys.PLAYBACK_SKIP_SILENCE] ?: false
+            }
+
+        suspend fun setSkipSilence(enabled: Boolean) = dataStore.edit { preferences ->
+            preferences[SettingsKeys.PLAYBACK_SKIP_SILENCE] = enabled
+        }
+
+        val volumeBoost: Flow<Boolean> = dataStore.data
+            .map { preferences ->
+                preferences[SettingsKeys.PLAYBACK_VOLUME_BOOST] ?: false
+            }
+
+        suspend fun setVolumeBoost(enabled: Boolean) = dataStore.edit { preferences ->
+            preferences[SettingsKeys.PLAYBACK_VOLUME_BOOST] = enabled
+        }
+
+        fun getPodcastSpeed(origin: String): Flow<Float> {
+            val key = floatPreferencesKey("podcast_speed_${origin.hashCode()}")
+            return dataStore.data.map { preferences ->
+                preferences[key] ?: 0f
+            }
+        }
+
+        suspend fun setPodcastSpeed(origin: String, speed: Float) {
+            val key = floatPreferencesKey("podcast_speed_${origin.hashCode()}")
+            dataStore.edit { preferences ->
+                preferences[key] = speed
+            }
         }
     }
 

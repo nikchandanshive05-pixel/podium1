@@ -33,6 +33,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -40,11 +41,14 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -52,6 +56,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.paging.compose.collectAsLazyPagingItems
 import app.podiumpodcasts.podium.R
 import app.podiumpodcasts.podium.api.db.model.PodcastEpisodeModel
+import app.podiumpodcasts.podium.background.work.PodcastUpdateWork
 import app.podiumpodcasts.podium.ui.component.layout.InfoLayout
 import app.podiumpodcasts.podium.ui.component.layout.Section
 import app.podiumpodcasts.podium.ui.component.layout.SectionCarousel
@@ -68,6 +73,10 @@ import app.podiumpodcasts.podium.ui.vm.home.ContinuePlayingViewModel
 import app.podiumpodcasts.podium.ui.vm.home.LocallyAvailableViewModel
 import app.podiumpodcasts.podium.ui.vm.home.NewEpisodesViewModel
 import app.podiumpodcasts.podium.ui.vm.home.SubscriptionsViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(
     ExperimentalMaterial3Api::class, ExperimentalMaterial3AdaptiveApi::class,
@@ -89,9 +98,13 @@ fun HomeRoute(
     onClickPodcast: (origin: String) -> Unit,
     onClickEpisode: (episode: PodcastEpisodeModel) -> Unit
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val db = LocalDatabase.current
 
     val settingsRepository = LocalSettingsRepository.current
+
+    var isRefreshing by remember { mutableStateOf(false) }
 
     val useAlternativeBranding = settingsRepository.appearance.useAlternativeBranding
         .collectAsState(false)
@@ -212,8 +225,26 @@ fun HomeRoute(
                         )
                     }
                 ) {
-                    Box(
-                        Modifier.fillMaxSize()
+                    PullToRefreshBox(
+                        modifier = Modifier.fillMaxSize(),
+                        isRefreshing = isRefreshing,
+                        onRefresh = {
+                            if(isRefreshing) return@PullToRefreshBox
+                            isRefreshing = true
+                            scope.launch {
+                                try {
+                                    withContext(Dispatchers.IO) {
+                                        PodcastUpdateWork(context, db).doWork()
+                                    }
+                                } catch(e: CancellationException) {
+                                    throw e
+                                } catch(e: Exception) {
+                                    e.printStackTrace()
+                                } finally {
+                                    isRefreshing = false
+                                }
+                            }
+                        }
                     ) {
                         LazyColumn(
                             modifier = Modifier.fillMaxSize(),

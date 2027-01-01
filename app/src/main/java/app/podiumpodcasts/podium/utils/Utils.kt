@@ -118,3 +118,25 @@ fun shareFile(
 
     context.startActivity(chooserIntent)
 }
+
+fun shareText(
+    context: Context,
+    text: String,
+    title: String = ""
+) {
+    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, text)
+    }
+
+    val chooserIntent = Intent.createChooser(
+        shareIntent,
+        title
+    ).apply {
+        if(context !is android.app.Activity) {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+    }
+
+    context.startActivity(chooserIntent)
+}

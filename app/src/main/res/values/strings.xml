@@ -286,4 +286,8 @@
     <string name="view_podcast_settings_subscription_enable_automatic_downloads_description">New episodes will be downloaded automatically</string>
     <string name="view_podcast_settings_subscription_enable_notifications">Enable notifications</string>
     <string name="view_podcast_settings_subscription_enable_notifications_description">Receive notifications when new episodes get released</string>
+
+    <string name="widget_podium_default_subtitle">Tap to open player</string>
+    <string name="widget_podium_description">Control podcast playback from your home screen</string>
+    <string name="widget_podium_label">Podium Player</string>
 </resources>

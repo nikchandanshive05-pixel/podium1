@@ -3,15 +3,21 @@ package app.podiumpodcasts.podium.ui.dialog.bottomsheet.media
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -33,6 +39,8 @@ import app.podiumpodcasts.podium.R
 import app.podiumpodcasts.podium.ui.theme.Typography
 import app.podiumpodcasts.podium.ui.vm.MediaPlayerViewModel
 
+private val SleepTimerPresetsMinutes = listOf(5, 15, 30, 45, 60)
+
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun MediaPlayerSleepTimerBottomSheet(
@@ -44,6 +52,8 @@ fun MediaPlayerSleepTimerBottomSheet(
     var sliderSleepTimerState by remember { mutableStateOf<Float?>(null) }
 
     val sleepTimerState = vm.getSleepTimerState()
+    val endOfEpisode = vm.sleepOnEndOfEpisode
+    val isAnyTimerActive = isSleepTimerEnabled || endOfEpisode
 
     LaunchedEffect(sleepTimerState.value) {
         isSleepTimerEnabled = sleepTimerState.value != null
@@ -55,11 +65,13 @@ fun MediaPlayerSleepTimerBottomSheet(
         onDismissRequest = onDismiss
     ) {
         Column(
-            modifier = Modifier.padding(24.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            AnimatedContent(isSleepTimerEnabled) { isEnabled ->
+            AnimatedContent(isAnyTimerActive to endOfEpisode) { (isActive, isEndOfEpisode) ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -67,7 +79,7 @@ fun MediaPlayerSleepTimerBottomSheet(
                         modifier = Modifier.size(32.dp),
                         imageVector = Icons.Rounded.Bedtime,
                         contentDescription = stringResource(R.string.common_sleep_timer),
-                        tint = when(isEnabled) {
+                        tint = when(isActive) {
                             true -> MaterialTheme.colorScheme.primary
                             else -> MaterialTheme.colorScheme.onSurface
                         }
@@ -76,15 +88,15 @@ fun MediaPlayerSleepTimerBottomSheet(
                     Spacer(Modifier.width(16.dp))
 
                     Text(
-                        text = when(isEnabled) {
-                            true -> stringResource(
+                        text = when {
+                            isEndOfEpisode -> "End of episode"
+                            isActive -> stringResource(
                                 R.string.template_min,
                                 (sliderSleepTimerState ?: 5).toInt()
                             )
-
                             else -> stringResource(R.string.common_sleep_timer_off)
                         },
-                        color = when(isEnabled) {
+                        color = when(isActive) {
                             true -> MaterialTheme.colorScheme.primary
                             else -> MaterialTheme.colorScheme.onSurface
                         },
@@ -92,6 +104,58 @@ fun MediaPlayerSleepTimerBottomSheet(
                     )
                 }
             }
+
+            Spacer(Modifier.height(16.dp))
+
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                SleepTimerPresetsMinutes.forEach { minutes ->
+                    val selected = !endOfEpisode &&
+                        isSleepTimerEnabled &&
+                        sliderSleepTimerState?.toInt() == minutes
+
+                    FilterChip(
+                        selected = selected,
+                        onClick = {
+                            if(endOfEpisode) {
+                                vm.setSleepTimerEndOfEpisode(false)
+                            }
+                            sliderSleepTimerState = minutes.toFloat()
+                            isSleepTimerEnabled = true
+                            vm.setSleepTimer(System.currentTimeMillis() + (minutes * 60L * 1000L))
+                        },
+                        label = { Text("${minutes}m") }
+                    )
+                }
+
+                FilterChip(
+                    selected = endOfEpisode,
+                    onClick = {
+                        val next = !endOfEpisode
+                        if(next) {
+                            sliderSleepTimerState = null
+                            isSleepTimerEnabled = false
+                            vm.setSleepTimer(null)
+                        }
+                        vm.setSleepTimerEndOfEpisode(next)
+                    },
+                    leadingIcon = if(endOfEpisode) {
+                        {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = null,
+                                modifier = Modifier.size(FilterChipDefaults.IconSize)
+                            )
+                        }
+                    } else null,
+                    label = { Text("End of episode") }
+                )
+            }
+
+            Spacer(Modifier.height(8.dp))
 
             Slider(
                 value = sliderSleepTimerState ?: 0f,
@@ -106,6 +170,9 @@ fun MediaPlayerSleepTimerBottomSheet(
                     isSleepTimerEnabled = sliderSleepTimerState != null
                 },
                 onValueChangeFinished = {
+                    if(sliderSleepTimerState != null && vm.sleepOnEndOfEpisode) {
+                        vm.setSleepTimerEndOfEpisode(false)
+                    }
                     vm.setSleepTimer(
                         sliderSleepTimerState?.let { value ->
                             System.currentTimeMillis() + (value.toInt() * 60L * 1000L)

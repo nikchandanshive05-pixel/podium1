@@ -12,6 +12,9 @@ import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.net.URI
+import java.net.URLDecoder
+import java.util.Base64
 
 interface FetchPodcastClientResult {
     data class Success(
@@ -32,6 +35,52 @@ interface FetchPodcastClientResult {
 class FetchPodcastClient(
     val client: HttpClient = NetworkClient.baseKtorClient
 ) {
+    private fun extractAuthAndCleanUrl(origin: String): Pair<String, String?> {
+        return try {
+            val uri = URI(origin)
+            val rawUserInfo = uri.rawUserInfo
+            if(rawUserInfo.isNullOrBlank()) {
+                origin to null
+            } else {
+                val decodedUserInfo = URLDecoder.decode(
+                    rawUserInfo.replace("+", "%2B"),
+                    Charsets.UTF_8.name()
+                )
+                val credentials = if(decodedUserInfo.contains(':')) {
+                    decodedUserInfo
+                } else {
+                    "$decodedUserInfo:"
+                }
+                val encoded = Base64.getEncoder().encodeToString(
+                    credentials.toByteArray(Charsets.UTF_8)
+                )
+                val cleanUri = URI(
+                    uri.scheme,
+                    null,
+                    uri.host,
+                    uri.port,
+                    uri.path,
+                    uri.query,
+                    uri.fragment
+                ).toASCIIString()
+                cleanUri to "Basic $encoded"
+            }
+        } catch(_: Exception) {
+            origin to null
+        }
+    }
+
+    private fun logErrorSafely(origin: String, e: Exception) {
+        val hasCredentials = try {
+            !URI(origin).rawUserInfo.isNullOrBlank()
+        } catch(_: Exception) {
+            origin.contains('@')
+        }
+        if(!hasCredentials) {
+            e.printStackTrace()
+        }
+    }
+
     suspend fun fetch(
         origin: String,
         lastModified: String,
@@ -48,7 +97,7 @@ class FetchPodcastClient(
         } catch(e: CancellationException) {
             throw e
         } catch(e: Exception) {
-            e.printStackTrace()
+            logErrorSafely(origin, e)
             return FetchPodcastClientResult.Failure(e)
         }
     }
@@ -59,7 +108,9 @@ class FetchPodcastClient(
         eTag: String? = null,
         previousContentLength: String? = null
     ): FetchPodcastClientResult {
-        val response = client.get(origin) {
+        val (requestUrl, authHeader) = extractAuthAndCleanUrl(origin)
+        val response = client.get(requestUrl) {
+            authHeader?.let { header(HttpHeaders.Authorization, it) }
             eTag?.let { header(HttpHeaders.IfNoneMatch, it) }
             lastModified?.let { header(HttpHeaders.IfModifiedSince, it) }
         }
@@ -104,7 +155,7 @@ class FetchPodcastClient(
         } catch(e: CancellationException) {
             throw e
         } catch(e: Exception) {
-            e.printStackTrace()
+            logErrorSafely(origin, e)
             FetchPodcastClientResult.Failure(e)
         }
     }

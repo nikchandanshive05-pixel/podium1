@@ -48,6 +48,7 @@ import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.RssFeed
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
@@ -125,6 +126,7 @@ import app.podiumpodcasts.podium.ui.formatFileSize
 import app.podiumpodcasts.podium.ui.helper.LocalDatabase
 import app.podiumpodcasts.podium.ui.theme.Typography
 import app.podiumpodcasts.podium.ui.vm.PodcastDetailViewModel
+import app.podiumpodcasts.podium.utils.shareText
 import coil3.compose.AsyncImagePainter
 import com.materialkolor.ktx.harmonizeWithPrimary
 import kotlinx.coroutines.CoroutineScope
@@ -190,6 +192,20 @@ fun PodcastDetailView(
                         ),
                         title = { },
                         actions = {
+                            BubbleButton(
+                                icon = Icons.Rounded.Share,
+                                contentDescription = "Share",
+                                onClick = {
+                                    val link = podcast.link.ifBlank { podcast.origin }
+                                    val title = podcast.fetchTitle()
+                                    shareText(
+                                        context = activity,
+                                        text = "$title\n$link",
+                                        title = title
+                                    )
+                                }
+                            )
+
                             BubbleButton(
                                 icon = Icons.Rounded.Settings,
                                 contentDescription = stringResource(R.string.route_podcast_settings),

@@ -29,6 +29,9 @@ import app.podiumpodcasts.podium.api.db.model.MediaMetadataExtra
 import app.podiumpodcasts.podium.api.db.model.PodcastEpisodeBundle
 import app.podiumpodcasts.podium.background.COMMAND_SET_SEEK_BACK_INCREMENT
 import app.podiumpodcasts.podium.background.COMMAND_SET_SEEK_FORWARD_INCREMENT
+import app.podiumpodcasts.podium.background.COMMAND_SET_SKIP_SILENCE
+import app.podiumpodcasts.podium.background.COMMAND_SET_VOLUME_BOOST
+import app.podiumpodcasts.podium.background.COMMAND_SLEEP_TIMER_END_OF_EPISODE
 import app.podiumpodcasts.podium.background.COMMAND_SLEEP_TIMER_GET
 import app.podiumpodcasts.podium.background.COMMAND_SLEEP_TIMER_SET
 import app.podiumpodcasts.podium.utils.getEpisodeId
@@ -79,6 +82,7 @@ class MediaPlayerViewModel : ViewModel() {
 
     // unix millis when sleep timer should trigger
     var sleepTimerTrigger by mutableStateOf<Long?>(null)
+    var sleepOnEndOfEpisode by mutableStateOf(false)
 
     var metadataOrigin by mutableStateOf<String?>(null)
     var metadataEpisodeId by mutableStateOf<String?>(null)
@@ -146,6 +150,40 @@ class MediaPlayerViewModel : ViewModel() {
         syncQueue()
     }
 
+    fun playNext(
+        context: Context,
+        bundle: PodcastEpisodeBundle
+    ) {
+        val controller = mediaController ?: return
+        val mediaItem = bundle.createMediaItem(context)
+        val insertIndex = (controller.currentMediaItemIndex + 1).coerceIn(0, controller.mediaItemCount)
+        controller.addMediaItem(insertIndex, mediaItem)
+        syncQueue()
+    }
+
+    fun clearQueue() {
+        val controller = mediaController ?: return
+        val fromIndex = controller.currentMediaItemIndex + 1
+        if(fromIndex < controller.mediaItemCount) {
+            controller.removeMediaItems(fromIndex, controller.mediaItemCount)
+        }
+        syncQueue()
+    }
+
+    fun moveQueueItem(
+        fromQueueIndex: Int,
+        toQueueIndex: Int
+    ) {
+        val controller = mediaController ?: return
+        if(fromQueueIndex !in queueIndex.indices || toQueueIndex !in queueIndex.indices) return
+        if(fromQueueIndex == toQueueIndex) return
+        val fromMediaIndex = queueIndex[fromQueueIndex]
+        val toMediaIndex = queueIndex[toQueueIndex]
+        if(fromMediaIndex !in 0 until controller.mediaItemCount || toMediaIndex !in 0 until controller.mediaItemCount) return
+        controller.moveMediaItem(fromMediaIndex, toMediaIndex)
+        syncQueue()
+    }
+
     fun play() {
         mediaController?.play()
     }
@@ -192,6 +230,17 @@ class MediaPlayerViewModel : ViewModel() {
         }
     }
 
+    fun setSleepTimerEndOfEpisode(enabled: Boolean) {
+        mediaController?.sendCustomCommand(
+            SessionCommand(COMMAND_SLEEP_TIMER_END_OF_EPISODE, Bundle().apply {
+                putBoolean("enabled", enabled)
+            }),
+            Bundle()
+        )?.onResultMain {
+            updateSleepTimer()
+        }
+    }
+
     fun updateSleepTimer() {
         mediaController?.sendCustomCommand(
             SessionCommand(COMMAND_SLEEP_TIMER_GET, Bundle()),
@@ -199,6 +248,7 @@ class MediaPlayerViewModel : ViewModel() {
         )?.onResultMain { result ->
             this.sleepTimerTrigger = result.extras.getLong("trigger", 0L)
                 .takeIf { it != 0L }
+            this.sleepOnEndOfEpisode = result.extras.getBoolean("endOfEpisode", false)
         }
     }
 
@@ -219,6 +269,24 @@ class MediaPlayerViewModel : ViewModel() {
         mediaController?.sendCustomCommand(
             SessionCommand(COMMAND_SET_SEEK_FORWARD_INCREMENT, Bundle().apply {
                 putLong("increment", increment)
+            }),
+            Bundle()
+        )
+    }
+
+    fun updateSkipSilence(enabled: Boolean) {
+        mediaController?.sendCustomCommand(
+            SessionCommand(COMMAND_SET_SKIP_SILENCE, Bundle().apply {
+                putBoolean("enabled", enabled)
+            }),
+            Bundle()
+        )
+    }
+
+    fun updateVolumeBoost(enabled: Boolean) {
+        mediaController?.sendCustomCommand(
+            SessionCommand(COMMAND_SET_VOLUME_BOOST, Bundle().apply {
+                putBoolean("enabled", enabled)
             }),
             Bundle()
         )
