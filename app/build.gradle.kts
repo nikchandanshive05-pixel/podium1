@@ -25,8 +25,8 @@ android {
         applicationId = "com.aurapod.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1000009
-        versionName = "1.0.0-alpha09"
+        versionCode = 1000010
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
