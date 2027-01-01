@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.DoubleArrow
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -35,17 +35,17 @@ fun Section(
     content: @Composable () -> Unit
 ) {
     Column(
-        modifier.padding(top = 16.dp, bottom = 16.dp)
+        modifier.padding(top = 20.dp, bottom = 12.dp)
     ) {
         Box(
             Modifier
-                .padding(start = 16.dp, end = 16.dp)
+                .padding(horizontal = 12.dp)
         ) {
             Row(
                 Modifier
                     .clip(RoundedCornerShape(8.dp))
                     .clickable { onClickExpand() }
-                    .padding(4.dp),
+                    .padding(horizontal = 4.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if(badge != null) {
@@ -57,21 +57,21 @@ fun Section(
                 Text(
                     text = title,
                     color = MaterialTheme.colorScheme.primary,
-                    style = Typography.titleMediumEmphasized
+                    style = Typography.titleLargeEmphasized
                 )
 
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(4.dp))
 
                 Icon(
-                    modifier = Modifier.size(16.dp),
-                    imageVector = Icons.Rounded.DoubleArrow,
+                    modifier = Modifier.size(20.dp),
+                    imageVector = Icons.Rounded.ChevronRight,
                     contentDescription = stringResource(R.string.common_action_expand),
                     tint = MaterialTheme.colorScheme.primary
                 )
             }
         }
 
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(8.dp))
 
         content()
     }

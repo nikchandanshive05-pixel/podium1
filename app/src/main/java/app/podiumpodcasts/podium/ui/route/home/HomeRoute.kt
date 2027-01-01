@@ -263,10 +263,8 @@ fun HomeRoute(
                                     val backgroundColor = MaterialTheme.colorScheme.background
                                     val fadeBrush = remember(backgroundColor) {
                                         Brush.verticalGradient(
-                                            listOf(
-                                                Color.Transparent,
-                                                backgroundColor
-                                            )
+                                            0.65f to Color.Transparent,
+                                            1f to backgroundColor
                                         )
                                     }
 
@@ -324,10 +322,8 @@ fun HomeRoute(
                                     val backgroundColor = MaterialTheme.colorScheme.background
                                     val fadeBrush = remember(backgroundColor) {
                                         Brush.verticalGradient(
-                                            listOf(
-                                                Color.Transparent,
-                                                backgroundColor
-                                            )
+                                            0.65f to Color.Transparent,
+                                            1f to backgroundColor
                                         )
                                     }
 

@@ -32,6 +32,7 @@ import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -41,7 +42,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -106,11 +106,18 @@ fun FloatingMediaPlayer(
                             .padding(start = 32.dp)
                             .widthIn(min = 50.dp, max = FloatingMediaPlayerMaxWidth)
                             .height(FloatingMediaPlayerHeight)
-                            .border(1.dp, MaterialTheme.colorScheme.primary, CircleShape),
+                            .border(
+                                0.5.dp,
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
+                                CircleShape
+                            ),
                         shape = CircleShape,
+                        elevation = CardDefaults.elevatedCardElevation(
+                            defaultElevation = 6.dp
+                        ),
                         colors = CardDefaults.elevatedCardColors(
-                            containerColor = MaterialTheme.colorScheme.background,
-                            contentColor = MaterialTheme.colorScheme.onBackground
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            contentColor = MaterialTheme.colorScheme.onSurface
                         ),
                         onClick = onClick
                     ) {
@@ -131,17 +138,21 @@ fun FloatingMediaPlayer(
 
                                     false -> {
                                         AnimatedContent(vm.mediaMetadata) { mediaMetadata ->
-                                            ShimmerAsyncImage(
-                                                modifier = Modifier
-                                                    .size(54.dp)
-                                                    .clip(CircleShape),
+                                            Surface(
+                                                modifier = Modifier.size(54.dp),
+                                                shape = CircleShape,
+                                                shadowElevation = 4.dp
+                                            ) {
+                                                ShimmerAsyncImage(
+                                                    modifier = Modifier.fillMaxSize(),
 
-                                                model = mediaMetadata?.artworkUri,
-                                                contentDescription = mediaMetadata?.title?.toString()
-                                                    ?: stringResource(R.string.common_cover_image),
+                                                    model = mediaMetadata?.artworkUri,
+                                                    contentDescription = mediaMetadata?.title?.toString()
+                                                        ?: stringResource(R.string.common_cover_image),
 
-                                                contentScale = ContentScale.Crop
-                                            )
+                                                    contentScale = ContentScale.Crop
+                                                )
+                                            }
                                         }
                                     }
                                 }

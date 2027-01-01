@@ -12,25 +12,65 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
+    primary = IndigoPrimaryDark,
+    onPrimary = OnIndigoPrimaryDark,
+    primaryContainer = IndigoPrimaryContainerDark,
+    onPrimaryContainer = OnIndigoPrimaryContainerDark,
+    secondary = SlateSecondaryDark,
+    onSecondary = OnSlateSecondaryDark,
+    secondaryContainer = SlateSecondaryContainerDark,
+    onSecondaryContainer = OnSlateSecondaryContainerDark,
+    tertiary = PlumTertiaryDark,
+    onTertiary = OnPlumTertiaryDark,
+    tertiaryContainer = PlumTertiaryContainerDark,
+    onTertiaryContainer = OnPlumTertiaryContainerDark,
+    background = BackgroundDark,
+    onBackground = OnBackgroundDark,
+    surface = SurfaceDark,
+    onSurface = OnSurfaceDark,
+    surfaceVariant = SurfaceVariantDark,
+    onSurfaceVariant = OnSurfaceVariantDark,
+    outline = OutlineDark,
+    outlineVariant = OutlineVariantDark,
+    inverseSurface = InverseSurfaceDark,
+    inverseOnSurface = InverseOnSurfaceDark,
+    inversePrimary = InversePrimaryDark,
+    surfaceContainerLowest = SurfaceContainerLowestDark,
+    surfaceContainerLow = SurfaceContainerLowDark,
+    surfaceContainer = SurfaceContainerDark,
+    surfaceContainerHigh = SurfaceContainerHighDark,
+    surfaceContainerHighest = SurfaceContainerHighestDark
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+    primary = IndigoPrimaryLight,
+    onPrimary = OnIndigoPrimaryLight,
+    primaryContainer = IndigoPrimaryContainerLight,
+    onPrimaryContainer = OnIndigoPrimaryContainerLight,
+    secondary = SlateSecondaryLight,
+    onSecondary = OnSlateSecondaryLight,
+    secondaryContainer = SlateSecondaryContainerLight,
+    onSecondaryContainer = OnSlateSecondaryContainerLight,
+    tertiary = PlumTertiaryLight,
+    onTertiary = OnPlumTertiaryLight,
+    tertiaryContainer = PlumTertiaryContainerLight,
+    onTertiaryContainer = OnPlumTertiaryContainerLight,
+    background = BackgroundLight,
+    onBackground = OnBackgroundLight,
+    surface = SurfaceLight,
+    onSurface = OnSurfaceLight,
+    surfaceVariant = SurfaceVariantLight,
+    onSurfaceVariant = OnSurfaceVariantLight,
+    outline = OutlineLight,
+    outlineVariant = OutlineVariantLight,
+    inverseSurface = InverseSurfaceLight,
+    inverseOnSurface = InverseOnSurfaceLight,
+    inversePrimary = InversePrimaryLight,
+    surfaceContainerLowest = SurfaceContainerLowestLight,
+    surfaceContainerLow = SurfaceContainerLowLight,
+    surfaceContainer = SurfaceContainerLight,
+    surfaceContainerHigh = SurfaceContainerHighLight,
+    surfaceContainerHighest = SurfaceContainerHighestLight
 )
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

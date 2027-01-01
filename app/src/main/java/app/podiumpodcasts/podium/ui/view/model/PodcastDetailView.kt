@@ -11,6 +11,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -25,7 +26,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
@@ -79,6 +79,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
@@ -126,7 +127,6 @@ import app.podiumpodcasts.podium.ui.theme.Typography
 import app.podiumpodcasts.podium.ui.vm.PodcastDetailViewModel
 import coil3.compose.AsyncImagePainter
 import com.materialkolor.ktx.harmonizeWithPrimary
-import dev.chrisbanes.haze.hazeEffect
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -163,10 +163,6 @@ fun PodcastDetailView(
     val enableAutoDownload = subscription.value?.enableAutoDownload == true
 
     val BACKDROP_SIZE = 200.dp
-
-    val isAtTop by remember {
-        derivedStateOf { vm.lazyListState.firstVisibleItemIndex == 0 }
-    }
 
     val showScrollUpButton by remember {
         derivedStateOf { vm.lazyListState.firstVisibleItemIndex > 7 && vm.selectedDestination == Destinations.EPISODES }
@@ -232,26 +228,38 @@ fun PodcastDetailView(
                 },
                 containerColor = MaterialTheme.colorScheme.surfaceContainer
             ) { inset ->
+                val backdropHeight = inset.calculateTopPadding() + BACKDROP_SIZE
+
                 Box {
-                    if(isAtTop) {
-                        ShimmerAsyncImage(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(inset.calculateTopPadding() + BACKDROP_SIZE)
-                                .hazeEffect(),
+                    ShimmerAsyncImage(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(backdropHeight)
+                            .graphicsLayer {
+                                val firstIndex = vm.lazyListState.firstVisibleItemIndex
+                                val scrollOffset = if (firstIndex == 0) {
+                                    vm.lazyListState.firstVisibleItemScrollOffset.toFloat()
+                                } else {
+                                    size.height
+                                }
+                                translationY = -scrollOffset * 0.45f
+                                val progress = if (size.height > 0f) {
+                                    (scrollOffset / size.height).coerceIn(0f, 1f)
+                                } else {
+                                    1f
+                                }
+                                alpha = 1f - progress
+                                clip = true
+                            },
 
-                            model = podcast.imageUrl,
-                            contentDescription = podcast.fetchTitle(),
+                        model = podcast.imageUrl,
+                        contentDescription = podcast.fetchTitle(),
 
-                            contentScale = ContentScale.Crop
-                        )
-                    }
+                        contentScale = ContentScale.Crop
+                    )
 
                     LazyColumn(
-                        state = if(episodePager.itemCount != 0)
-                            vm.lazyListState
-                        else
-                            rememberLazyListState()
+                        state = vm.lazyListState
                     ) {
                         item(
                             key = "BACKDROP"
@@ -259,7 +267,7 @@ fun PodcastDetailView(
                             Box(
                                 Modifier
                                     .fillMaxWidth()
-                                    .height(inset.calculateTopPadding() + BACKDROP_SIZE)
+                                    .height(backdropHeight)
                                     .background(
                                         Brush.verticalGradient(
                                             listOf(
@@ -269,14 +277,24 @@ fun PodcastDetailView(
                                         )
                                     )
                             ) {
+                                val artworkShape = RoundedCornerShape(20.dp)
+
                                 ShimmerAsyncImage(
                                     modifier = Modifier
                                         .align(Alignment.Center)
                                         .size(128.dp)
                                         .shadow(
-                                            elevation = 8.dp,
-                                            shape = RoundedCornerShape(16.dp),
-                                            clip = true
+                                            elevation = 12.dp,
+                                            shape = artworkShape,
+                                            ambientColor = Color.Black.copy(alpha = 0.25f),
+                                            spotColor = Color.Black.copy(alpha = 0.35f),
+                                            clip = false
+                                        )
+                                        .clip(artworkShape)
+                                        .border(
+                                            width = 0.5.dp,
+                                            color = MaterialTheme.colorScheme.outlineVariant,
+                                            shape = artworkShape
                                         ),
 
                                     model = podcast.imageUrl,

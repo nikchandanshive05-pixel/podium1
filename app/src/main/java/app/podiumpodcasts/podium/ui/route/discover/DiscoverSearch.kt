@@ -163,7 +163,7 @@ private fun BoxScope.SearchContent(
                 ) {
                     items(
                         count = state.result.size,
-                        key = { state.result[it].fetchUrl }
+                        key = { "${state.result[it].fetchUrl}_$it" }
                     ) {
                         val podcast = state.result[it]
 

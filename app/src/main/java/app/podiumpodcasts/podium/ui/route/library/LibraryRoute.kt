@@ -1,7 +1,10 @@
 package app.podiumpodcasts.podium.ui.route.library
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -13,14 +16,12 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material3.Badge
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBarDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -32,6 +33,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import app.podiumpodcasts.podium.R
 import app.podiumpodcasts.podium.api.db.model.PodcastEpisodeModel
 import app.podiumpodcasts.podium.ui.component.library.LibraryItem
+import app.podiumpodcasts.podium.ui.component.library.LibraryQuickAccessItem
 import app.podiumpodcasts.podium.ui.component.media.FloatingMediaPlayerSpacer
 import app.podiumpodcasts.podium.ui.component.media.LocalFloatingMediaPlayerShown
 import app.podiumpodcasts.podium.ui.component.model.list.ListLibraryItem
@@ -103,85 +105,89 @@ fun LibraryRoute(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            item {
-                LibraryItem(
-                    title = stringResource(R.string.route_downloads),
-                    icon = Icons.Rounded.Download,
-                    contentDescription = stringResource(R.string.route_downloads),
-                    badge = {
-                        if(downloadsPager.itemCount > 0) Badge(
-                            containerColor = MaterialTheme.colorScheme.primary
-                        ) {
-                            Text(
-                                text = downloadsPager.itemCount.toString()
-                            )
-                        }
-                    },
-                    onClick = onClickDownloads
-                )
+            item(span = { GridItemSpan(maxLineSpan) }, key = "quick_access_grid") {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        LibraryQuickAccessItem(
+                            modifier = Modifier.weight(1f),
+                            title = stringResource(R.string.route_downloads),
+                            icon = Icons.Rounded.Download,
+                            contentDescription = stringResource(R.string.route_downloads),
+                            count = downloadsPager.itemCount,
+                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
+                            iconContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                            iconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            badgeContainerColor = MaterialTheme.colorScheme.primary,
+                            badgeContentColor = MaterialTheme.colorScheme.onPrimary,
+                            onClick = onClickDownloads
+                        )
+
+                        LibraryQuickAccessItem(
+                            modifier = Modifier.weight(1f),
+                            title = stringResource(R.string.route_history),
+                            icon = Icons.Rounded.History,
+                            contentDescription = stringResource(R.string.route_history),
+                            count = historyPager.itemCount,
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
+                            iconContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            iconContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            badgeContainerColor = MaterialTheme.colorScheme.secondary,
+                            badgeContentColor = MaterialTheme.colorScheme.onSecondary,
+                            onClick = onClickHistory
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        LibraryQuickAccessItem(
+                            modifier = Modifier.weight(1f),
+                            title = stringResource(R.string.route_continue_playing),
+                            icon = Icons.Rounded.Pause,
+                            contentDescription = stringResource(R.string.route_continue_playing),
+                            count = continuePlayingPager.itemCount,
+                            containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.45f),
+                            iconContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                            iconContentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                            badgeContainerColor = MaterialTheme.colorScheme.tertiary,
+                            badgeContentColor = MaterialTheme.colorScheme.onTertiary,
+                            onClick = onClickContinuePlaying
+                        )
+
+                        LibraryQuickAccessItem(
+                            modifier = Modifier.weight(1f),
+                            title = stringResource(R.string.route_new_episodes),
+                            icon = Icons.Rounded.NewReleases,
+                            contentDescription = stringResource(R.string.route_new_episodes),
+                            count = newEpisodesPager.itemCount,
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            iconContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
+                            iconContentColor = MaterialTheme.colorScheme.primary,
+                            badgeContainerColor = MaterialTheme.colorScheme.primary,
+                            badgeContentColor = MaterialTheme.colorScheme.onPrimary,
+                            onClick = onClickNewEpisodes
+                        )
+                    }
+                }
             }
 
-            item {
-                LibraryItem(
-                    title = stringResource(R.string.route_history),
-                    icon = Icons.Rounded.History,
-                    contentDescription = stringResource(R.string.route_history),
-                    badge = {
-                        if(historyPager.itemCount > 0) Badge(
-                            containerColor = MaterialTheme.colorScheme.primary
-                        ) {
-                            Text(
-                                text = historyPager.itemCount.toString()
-                            )
-                        }
-                    },
-                    onClick = onClickHistory
-                )
-            }
-
-            item {
-                LibraryItem(
-                    title = stringResource(R.string.route_continue_playing),
-                    icon = Icons.Rounded.Pause,
-                    contentDescription = stringResource(R.string.route_continue_playing),
-                    badge = {
-                        if(continuePlayingPager.itemCount > 0) Badge(
-                            containerColor = MaterialTheme.colorScheme.primary
-                        ) {
-                            Text(
-                                text = continuePlayingPager.itemCount.toString()
-                            )
-                        }
-                    },
-                    onClick = onClickContinuePlaying
-                )
-            }
-
-            item {
-                LibraryItem(
-                    title = stringResource(R.string.route_new_episodes),
-                    icon = Icons.Rounded.NewReleases,
-                    contentDescription = stringResource(R.string.route_new_episodes),
-                    badge = {
-                        if(newEpisodesPager.itemCount > 0) Badge(
-                            containerColor = MaterialTheme.colorScheme.primary
-                        ) {
-                            Text(
-                                text = newEpisodesPager.itemCount.toString()
-                            )
-                        }
-                    },
-                    onClick = onClickNewEpisodes
-                )
-            }
-
-            item(span = { GridItemSpan(maxLineSpan) }) {
+            item(span = { GridItemSpan(maxLineSpan) }, key = "lists_divider") {
                 HorizontalDivider(
-                    Modifier.padding(24.dp)
+                    Modifier.padding(horizontal = 8.dp, vertical = 8.dp)
                 )
             }
 
-            items(systemLists.itemCount) {
+            items(
+                count = systemLists.itemCount,
+                key = { "system_${systemLists.peek(it)?.id ?: it}" }
+            ) {
                 systemLists[it]?.let { list ->
                     ListLibraryItem(
                         modifier = Modifier.animateItem(),
@@ -193,7 +199,10 @@ fun LibraryRoute(
                 }
             }
 
-            items(nonSystemLists.itemCount) {
+            items(
+                count = nonSystemLists.itemCount,
+                key = { "list_${nonSystemLists.peek(it)?.id ?: it}" }
+            ) {
                 nonSystemLists[it]?.let { list ->
                     ListLibraryItem(
                         modifier = Modifier.animateItem(),

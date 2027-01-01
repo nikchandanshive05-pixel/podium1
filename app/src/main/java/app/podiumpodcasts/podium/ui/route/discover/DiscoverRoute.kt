@@ -1,6 +1,7 @@
 package app.podiumpodcasts.podium.ui.route.discover
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,6 +12,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Explore
@@ -19,8 +21,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSearchBarState
@@ -189,12 +193,12 @@ fun DiscoverRoute(
                                 is State.Done -> {
                                     LazyVerticalGrid(
                                         modifier = Modifier.fillMaxSize(),
-                                        columns = GridCells.Adaptive(100.dp),
+                                        columns = GridCells.Adaptive(120.dp),
                                         contentPadding = PaddingValues(16.dp)
                                     ) {
                                         items(
                                             count = state.result.size,
-                                            key = { state.result[it].fetchUrl }
+                                            key = { "${state.result[it].fetchUrl}_$it" }
                                         ) {
                                             val item = state.result[it]
 
@@ -231,7 +235,21 @@ fun DiscoverRoute(
                     .padding(16.dp)
                     .padding(bottom = LocalFloatingMediaPlayerHeight.current)
             ) {
-                PoweredByApplePodcastsBadge()
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.90f),
+                    shadowElevation = 2.dp,
+                    border = BorderStroke(
+                        width = 0.5.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant
+                    )
+                ) {
+                    Box(
+                        Modifier.padding(4.dp)
+                    ) {
+                        PoweredByApplePodcastsBadge()
+                    }
+                }
             }
         }
     }

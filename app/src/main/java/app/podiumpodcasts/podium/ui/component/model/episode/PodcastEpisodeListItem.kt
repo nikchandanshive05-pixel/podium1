@@ -17,7 +17,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedListItem
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -81,17 +83,26 @@ fun PodcastEpisodeListItem(
         leadingContent = leadingContent,
         supportingContent = supportingContent,
         overlineContent = {
-            Row {
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 AnimatedVisibility(
                     visible = bundle.episode.new,
                     enter = fadeIn() + slideInHorizontally { -it },
                     exit = fadeOut() + slideOutHorizontally { -it }
                 ) {
-                    Text(
+                    Surface(
                         modifier = Modifier.padding(end = 8.dp),
-                        text = stringResource(R.string.common_new_uppercase),
-                        style = Typography.labelSmallEmphasized
-                    )
+                        shape = RoundedCornerShape(6.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    ) {
+                        Text(
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                            text = stringResource(R.string.common_new_uppercase),
+                            style = Typography.labelSmallEmphasized
+                        )
+                    }
                 }
 
                 Text(
@@ -120,6 +131,7 @@ fun PodcastEpisodeListItem(
                         text = formattedDescription,
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 

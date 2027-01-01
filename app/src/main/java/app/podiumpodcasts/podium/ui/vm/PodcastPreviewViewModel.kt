@@ -1,5 +1,6 @@
 package app.podiumpodcasts.podium.ui.vm
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,6 +18,7 @@ import app.podiumpodcasts.podium.manager.PodcastManager
 import coil3.compose.AsyncImagePainter
 import coil3.toBitmap
 import com.materialkolor.ktx.themeColorOrNull
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -94,11 +96,23 @@ class PodcastPreviewViewModel(
 
     fun extractSeedColor(state: AsyncImagePainter.State.Success) {
         viewModelScope.launch(Dispatchers.IO) {
-            val bitmap = state.result.image.toBitmap(width = 64, height = 64)
-            val color = bitmap.asImageBitmap().themeColorOrNull()
+            try {
+                val rawBitmap = state.result.image.toBitmap()
+                val softBitmap = if(rawBitmap.config == Bitmap.Config.HARDWARE) {
+                    rawBitmap.copy(Bitmap.Config.ARGB_8888, false) ?: return@launch
+                } else {
+                    rawBitmap
+                }
+                val scaledBitmap = Bitmap.createScaledBitmap(softBitmap, 64, 64, true)
+                val color = scaledBitmap.asImageBitmap().themeColorOrNull()
 
-            withContext(Dispatchers.Main) {
-                seedColor = color
+                withContext(Dispatchers.Main) {
+                    seedColor = color
+                }
+            } catch(e: CancellationException) {
+                throw e
+            } catch(e: Exception) {
+                e.printStackTrace()
             }
         }
     }

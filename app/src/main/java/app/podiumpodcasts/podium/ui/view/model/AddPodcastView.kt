@@ -1,5 +1,6 @@
 package app.podiumpodcasts.podium.ui.view.model
 
+import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -60,6 +61,7 @@ import coil3.compose.AsyncImagePainter
 import coil3.toBitmap
 import com.materialkolor.DynamicMaterialExpressiveTheme
 import com.materialkolor.ktx.themeColorOrNull
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -197,11 +199,21 @@ fun AddPodcastView(
                         onState = { state ->
                             if(state is AsyncImagePainter.State.Success) {
                                 scope.launch(Dispatchers.IO) {
-                                    val imageBitmap = state.result.image
-                                        .toBitmap()
-                                        .asImageBitmap()
+                                    try {
+                                        val rawBitmap = state.result.image.toBitmap()
+                                        val softBitmap = if(rawBitmap.config == Bitmap.Config.HARDWARE) {
+                                            rawBitmap.copy(Bitmap.Config.ARGB_8888, false) ?: return@launch
+                                        } else {
+                                            rawBitmap
+                                        }
+                                        val scaledBitmap = Bitmap.createScaledBitmap(softBitmap, 64, 64, true)
 
-                                    vm.seedColor = imageBitmap.themeColorOrNull()
+                                        vm.seedColor = scaledBitmap.asImageBitmap().themeColorOrNull()
+                                    } catch(e: CancellationException) {
+                                        throw e
+                                    } catch(e: Exception) {
+                                        e.printStackTrace()
+                                    }
                                 }
                             }
                         },

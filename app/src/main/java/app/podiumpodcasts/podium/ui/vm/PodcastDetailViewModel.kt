@@ -1,6 +1,7 @@
 package app.podiumpodcasts.podium.ui.vm
 
 import android.content.Context
+import android.graphics.Bitmap
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.getValue
@@ -25,6 +26,7 @@ import app.podiumpodcasts.podium.background.work.SingularPodcastUpdateWork
 import app.podiumpodcasts.podium.manager.SubscriptionManager
 import app.podiumpodcasts.podium.ui.component.model.podcast.PodcastSearchFilterOrderBarState
 import app.podiumpodcasts.podium.ui.view.model.Destinations
+import coil3.BitmapImage
 import coil3.Image
 import coil3.asDrawable
 import com.materialkolor.ktx.themeColorOrNull
@@ -105,13 +107,17 @@ class PodcastDetailViewModel(
     val snackbarHostState = SnackbarHostState()
 
     fun updatePodcast(context: Context, podcast: PodcastModel) {
+        if (isRefreshing) return
         viewModelScope.launch {
+            isRefreshing = true
             try {
                 SingularPodcastUpdateWork(context, db)
                     .doWork(podcast)
             } catch(e: Exception) {
                 if(e is CancellationException) throw e
                 e.printStackTrace()
+            } finally {
+                isRefreshing = false
             }
         }
     }
@@ -220,10 +226,26 @@ class PodcastDetailViewModel(
         image: Image
     ) {
         viewModelScope.launch(Dispatchers.IO) {
-            val themeColor = image.asDrawable(context.resources)
-                .toBitmap(width = 64, height = 64).asImageBitmap().themeColorOrNull()
+            try {
+                val src = if (image is BitmapImage) {
+                    image.bitmap
+                } else {
+                    image.asDrawable(context.resources).toBitmap()
+                }
+                val soft = if (src.config == Bitmap.Config.HARDWARE) {
+                    src.copy(Bitmap.Config.ARGB_8888, false)
+                } else {
+                    src
+                }
+                val scaled = Bitmap.createScaledBitmap(soft, 64, 64, true)
+                val themeColor = scaled.asImageBitmap().themeColorOrNull()
 
-            db.podcasts().updateImageSeedColor(podcast.origin, themeColor?.toArgb() ?: -1)
+                db.podcasts().updateImageSeedColor(podcast.origin, themeColor?.toArgb() ?: -1)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
         }
     }
 

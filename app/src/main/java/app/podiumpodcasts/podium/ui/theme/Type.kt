@@ -38,7 +38,7 @@ fun googleSansVeryChunky() = FontFamily(
         variationSettings = FontVariation.Settings(
             FontVariation.weight(700),
             FontVariation.grade(100),
-            FontVariation.width(180f)
+            FontVariation.width(118f)
         )
     )
 )
