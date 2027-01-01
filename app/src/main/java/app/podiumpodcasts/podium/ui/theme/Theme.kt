@@ -84,7 +84,20 @@ fun PodiumTheme(
     val colorScheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             val context = LocalContext.current
-            if(darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            if(darkTheme) {
+                dynamicDarkColorScheme(context).copy(
+                    background = BackgroundDark,
+                    surface = SurfaceDark,
+                    surfaceContainerLowest = SurfaceContainerLowestDark,
+                    surfaceContainerLow = SurfaceContainerLowDark,
+                    surfaceContainer = SurfaceContainerDark,
+                    surfaceContainerHigh = SurfaceContainerHighDark,
+                    surfaceContainerHighest = SurfaceContainerHighestDark,
+                    outlineVariant = OutlineVariantDark
+                )
+            } else {
+                dynamicLightColorScheme(context)
+            }
         }
 
         darkTheme -> DarkColorScheme

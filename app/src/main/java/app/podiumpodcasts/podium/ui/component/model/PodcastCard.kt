@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,7 +46,7 @@ fun PodcastCard(
         targetValue = if(isPressed) 0.97f else 1f,
         label = "podcast_card_scale"
     )
-    val artworkShape = RoundedCornerShape(14.dp)
+    val artworkShape = RoundedCornerShape(16.dp)
 
     Box(
         modifier = modifier,
@@ -59,7 +60,7 @@ fun PodcastCard(
         ) {
             Column(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(16.dp))
                     .clickable(
                         interactionSource = interactionSource,
                         indication = LocalIndication.current,
@@ -68,21 +69,27 @@ fun PodcastCard(
                     .padding(8.dp)
                     .width(112.dp)
             ) {
-                ShimmerAsyncImage(
-                    modifier = Modifier
-                        .size(112.dp)
-                        .clip(artworkShape)
-                        .border(
-                            width = 0.5.dp,
-                            color = MaterialTheme.colorScheme.outlineVariant,
-                            shape = artworkShape
-                        ),
+                Surface(
+                    shape = artworkShape,
+                    shadowElevation = 4.dp,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh
+                ) {
+                    ShimmerAsyncImage(
+                        modifier = Modifier
+                            .size(112.dp)
+                            .clip(artworkShape)
+                            .border(
+                                width = 0.5.dp,
+                                color = MaterialTheme.colorScheme.outlineVariant,
+                                shape = artworkShape
+                            ),
 
-                    model = podcast.imageUrl,
-                    contentDescription = podcast.fetchTitle(),
+                        model = podcast.imageUrl,
+                        contentDescription = podcast.fetchTitle(),
 
-                    contentScale = ContentScale.Crop
-                )
+                        contentScale = ContentScale.Crop
+                    )
+                }
 
                 Spacer(Modifier.height(8.dp))
 

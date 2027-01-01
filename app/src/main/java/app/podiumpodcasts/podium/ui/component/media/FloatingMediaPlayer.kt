@@ -107,16 +107,16 @@ fun FloatingMediaPlayer(
                             .widthIn(min = 50.dp, max = FloatingMediaPlayerMaxWidth)
                             .height(FloatingMediaPlayerHeight)
                             .border(
-                                0.5.dp,
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.25f),
+                                0.75.dp,
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.32f),
                                 CircleShape
                             ),
                         shape = CircleShape,
                         elevation = CardDefaults.elevatedCardElevation(
-                            defaultElevation = 6.dp
+                            defaultElevation = 10.dp
                         ),
                         colors = CardDefaults.elevatedCardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
                             contentColor = MaterialTheme.colorScheme.onSurface
                         ),
                         onClick = onClick

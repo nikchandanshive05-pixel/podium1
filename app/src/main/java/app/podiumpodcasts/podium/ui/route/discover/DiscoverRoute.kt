@@ -2,14 +2,27 @@ package app.podiumpodcasts.podium.ui.route.discover
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,10 +35,8 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
@@ -36,23 +47,29 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.podiumpodcasts.podium.R
+import app.podiumpodcasts.podium.api.model.PodcastPreviewModel
 import app.podiumpodcasts.podium.ui.component.common.PoweredByApplePodcastsBadge
 import app.podiumpodcasts.podium.ui.component.layout.ErrorLayout
 import app.podiumpodcasts.podium.ui.component.layout.InfoLayout
 import app.podiumpodcasts.podium.ui.component.layout.LoadingLayout
 import app.podiumpodcasts.podium.ui.component.media.FloatingMediaPlayerSpacer
-import app.podiumpodcasts.podium.ui.component.media.LocalFloatingMediaPlayerHeight
 import app.podiumpodcasts.podium.ui.component.model.PodcastPreviewCard
 import app.podiumpodcasts.podium.ui.dialog.CountryCodeSelectorDialog
+import app.podiumpodcasts.podium.ui.dialog.ShimmerAsyncImage
 import app.podiumpodcasts.podium.ui.dialog.bottomsheet.PodcastPreviewBottomSheet
 import app.podiumpodcasts.podium.ui.helper.LocalSettingsRepository
+import app.podiumpodcasts.podium.ui.theme.Typography
 import app.podiumpodcasts.podium.ui.vm.discover.DiscoverViewModel
 import app.podiumpodcasts.podium.ui.vm.discover.State
 import app.podiumpodcasts.podium.ui.vm.discover.Topics
@@ -108,6 +125,7 @@ fun DiscoverRoute(
     val searchBarState = rememberSearchBarState()
 
     val pagerState = rememberPagerState { Topics.entries.size }
+    val chipListState = rememberLazyListState()
 
     val showCountryCodeSelector = remember { mutableStateOf(false) }
 
@@ -116,6 +134,10 @@ fun DiscoverRoute(
             countryCode = discoverCountryCode.value,
             currentPage = pagerState.currentPage
         )
+    }
+
+    LaunchedEffect(pagerState.currentPage) {
+        chipListState.animateScrollToItem(pagerState.currentPage)
     }
 
     Scaffold(
@@ -142,119 +164,145 @@ fun DiscoverRoute(
             )
         }
     ) { inset ->
-        Box(
+        Column(
             Modifier
                 .padding(inset)
                 .fillMaxSize()
         ) {
-            Column {
-                val selectedTopic = Topics.entries[pagerState.currentPage]
-
-                PrimaryScrollableTabRow(
-                    selectedTabIndex = selectedTopic.ordinal,
-                    edgePadding = 16.dp,
-                    minTabWidth = 60.dp
-                ) {
-                    Topics.entries.forEachIndexed { index, item ->
-                        Tab(
-                            selected = pagerState.currentPage == index,
-                            onClick = {
-                                scope.launch {
-                                    pagerState.animateScrollToPage(index)
-                                }
-                            },
-                            text = {
-                                Text(
-                                    text = stringResource(item.label),
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+            LazyRow(
+                state = chipListState,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                itemsIndexed(Topics.entries) { index, item ->
+                    val selected = pagerState.currentPage == index
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = if(selected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainer
+                        },
+                        border = if(selected) {
+                            null
+                        } else {
+                            BorderStroke(0.5.dp, MaterialTheme.colorScheme.outlineVariant)
+                        },
+                        onClick = {
+                            scope.launch {
+                                pagerState.animateScrollToPage(index)
                             }
-                        )
-                    }
-                }
-
-                HorizontalPager(
-                    modifier = Modifier.fillMaxSize(),
-                    state = pagerState
-                ) { index ->
-                    Box(
-                        Modifier.fillMaxSize()
+                        }
                     ) {
-                        LaunchedEffect(discoverCountryCode.value, index) {
-                            vm.updatePage(
-                                countryCode = discoverCountryCode.value,
-                                index = index,
-                                prefetchNext = (index == pagerState.currentPage)
-                            )
-                        }
-
-                        AnimatedContent(
-                            targetState = vm.states[index]
-                        ) { state ->
-                            when(state) {
-                                is State.Loading -> {
-                                    LoadingLayout()
-                                }
-
-                                is State.Done -> {
-                                    LazyVerticalGrid(
-                                        modifier = Modifier.fillMaxSize(),
-                                        columns = GridCells.Adaptive(120.dp),
-                                        contentPadding = PaddingValues(16.dp)
-                                    ) {
-                                        items(
-                                            count = state.result.size,
-                                            key = { "${state.result[it].fetchUrl}_$it" }
-                                        ) {
-                                            val item = state.result[it]
-
-                                            PodcastPreviewCard(
-                                                podcast = item,
-                                                onClick = {
-                                                    vm.clickPodcastPreview(item)
-                                                }
-                                            )
-                                        }
-
-                                        item(
-                                            span = { GridItemSpan(maxLineSpan) }
-                                        ) {
-                                            FloatingMediaPlayerSpacer(64.dp)
-                                        }
-                                    }
-                                }
-
-                                is State.Error -> {
-                                    ErrorLayout {
-                                        Text(state.error)
-                                    }
-                                }
-                            }
-                        }
+                        Text(
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                            text = stringResource(item.label),
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = if(selected) FontWeight.SemiBold else FontWeight.Medium
+                            ),
+                            color = if(selected) {
+                                MaterialTheme.colorScheme.onPrimary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
             }
 
-            Box(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(16.dp)
-                    .padding(bottom = LocalFloatingMediaPlayerHeight.current)
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.90f),
-                    shadowElevation = 2.dp,
-                    border = BorderStroke(
-                        width = 0.5.dp,
-                        color = MaterialTheme.colorScheme.outlineVariant
-                    )
+            HorizontalPager(
+                modifier = Modifier.fillMaxSize(),
+                state = pagerState
+            ) { index ->
+                Box(
+                    Modifier.fillMaxSize()
                 ) {
-                    Box(
-                        Modifier.padding(4.dp)
-                    ) {
-                        PoweredByApplePodcastsBadge()
+                    LaunchedEffect(discoverCountryCode.value, index) {
+                        vm.updatePage(
+                            countryCode = discoverCountryCode.value,
+                            index = index,
+                            prefetchNext = (index == pagerState.currentPage)
+                        )
+                    }
+
+                    AnimatedContent(
+                        targetState = vm.states[index]
+                    ) { state ->
+                        when(state) {
+                            is State.Loading -> {
+                                LoadingLayout()
+                            }
+
+                            is State.Done -> {
+                                val featured = if(index == 0) state.result.firstOrNull() else null
+                                val gridItems = if(featured != null) state.result.drop(1) else state.result
+                                val keyOffset = if(featured != null) 1 else 0
+
+                                LazyVerticalGrid(
+                                    modifier = Modifier.fillMaxSize(),
+                                    columns = GridCells.Adaptive(110.dp),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                                ) {
+                                    if(featured != null) {
+                                        item(
+                                            key = "featured_${featured.fetchUrl}",
+                                            span = { GridItemSpan(maxLineSpan) }
+                                        ) {
+                                            FeaturedPodcastHeroCard(
+                                                podcast = featured,
+                                                onClick = {
+                                                    vm.clickPodcastPreview(featured)
+                                                }
+                                            )
+                                        }
+                                    }
+
+                                    items(
+                                        count = gridItems.size,
+                                        key = { "${gridItems[it].fetchUrl}_${it + keyOffset}" }
+                                    ) {
+                                        val item = gridItems[it]
+
+                                        PodcastPreviewCard(
+                                            podcast = item,
+                                            onClick = {
+                                                vm.clickPodcastPreview(item)
+                                            }
+                                        )
+                                    }
+
+                                    item(
+                                        key = "apple_podcasts_footer",
+                                        span = { GridItemSpan(maxLineSpan) }
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(top = 8.dp, bottom = 4.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            PoweredByApplePodcastsBadge()
+                                        }
+                                    }
+
+                                    item(
+                                        span = { GridItemSpan(maxLineSpan) }
+                                    ) {
+                                        FloatingMediaPlayerSpacer(64.dp)
+                                    }
+                                }
+                            }
+
+                            is State.Error -> {
+                                ErrorLayout {
+                                    Text(state.error)
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -279,4 +327,111 @@ fun DiscoverRoute(
             showCountryCodeSelector.value = false
         }
     )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun FeaturedPodcastHeroCard(
+    podcast: PodcastPreviewModel,
+    onClick: () -> Unit
+) {
+    val cardShape = RoundedCornerShape(20.dp)
+    val artworkShape = RoundedCornerShape(14.dp)
+    val gradient = Brush.horizontalGradient(
+        colors = listOf(
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
+            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
+        )
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(cardShape)
+            .background(brush = gradient)
+            .border(
+                width = 0.5.dp,
+                color = MaterialTheme.colorScheme.outlineVariant,
+                shape = cardShape
+            )
+            .clickable(onClick = onClick)
+            .padding(14.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ShimmerAsyncImage(
+                modifier = Modifier
+                    .size(84.dp)
+                    .clip(artworkShape)
+                    .border(
+                        width = 0.5.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant,
+                        shape = artworkShape
+                    ),
+                model = podcast.imageUrl,
+                contentDescription = podcast.title,
+                contentScale = ContentScale.Crop
+            )
+
+            Spacer(Modifier.width(14.dp))
+
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                ) {
+                    Text(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        text = "#1 TOP CHART",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1
+                    )
+                }
+
+                Spacer(Modifier.height(6.dp))
+
+                Text(
+                    text = podcast.title,
+                    style = Typography.titleMediumEmphasized,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                Spacer(Modifier.height(2.dp))
+
+                Text(
+                    text = podcast.author,
+                    style = Typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Spacer(Modifier.width(10.dp))
+
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.primary,
+                onClick = onClick
+            ) {
+                Text(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    text = "Open",
+                    style = MaterialTheme.typography.labelLarge.copy(
+                        fontWeight = FontWeight.SemiBold
+                    ),
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    maxLines = 1
+                )
+            }
+        }
+    }
 }

@@ -144,6 +144,7 @@ fun MediaPlayerBottomSheet(
     ) {
         ModalBottomSheet(
             sheetState = sheetState,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
             onDismissRequest = onDismiss
         ) {
             Column(
@@ -159,7 +160,8 @@ fun MediaPlayerBottomSheet(
                         .background(
                             Brush.verticalGradient(
                                 colors = listOf(
-                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
+                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.50f),
+                                    MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.15f),
                                     Color.Transparent
                                 )
                             )

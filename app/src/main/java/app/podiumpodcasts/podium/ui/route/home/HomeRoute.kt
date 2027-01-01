@@ -1,16 +1,19 @@
 package app.podiumpodcasts.podium.ui.route.home
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Explore
@@ -19,25 +22,22 @@ import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MediumExtendedFloatingActionButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,15 +60,14 @@ import app.podiumpodcasts.podium.background.work.PodcastUpdateWork
 import app.podiumpodcasts.podium.ui.component.layout.InfoLayout
 import app.podiumpodcasts.podium.ui.component.layout.Section
 import app.podiumpodcasts.podium.ui.component.layout.SectionCarousel
-import app.podiumpodcasts.podium.ui.component.media.FloatingMediaPlayerBreakpoint
 import app.podiumpodcasts.podium.ui.component.media.FloatingMediaPlayerSpacer
-import app.podiumpodcasts.podium.ui.component.media.LocalFloatingMediaPlayerHeight
 import app.podiumpodcasts.podium.ui.component.model.PodcastCard
 import app.podiumpodcasts.podium.ui.component.model.SubscriptionCard
 import app.podiumpodcasts.podium.ui.component.model.episode.PodcastEpisodeListItem
 import app.podiumpodcasts.podium.ui.helper.LocalDatabase
 import app.podiumpodcasts.podium.ui.helper.LocalSettingsRepository
 import app.podiumpodcasts.podium.ui.helper.PagerScaffold
+import app.podiumpodcasts.podium.ui.theme.Typography
 import app.podiumpodcasts.podium.ui.vm.home.ContinuePlayingViewModel
 import app.podiumpodcasts.podium.ui.vm.home.LocallyAvailableViewModel
 import app.podiumpodcasts.podium.ui.vm.home.NewEpisodesViewModel
@@ -125,61 +124,53 @@ fun HomeRoute(
 
     val listState = rememberLazyListState()
 
-    val expandedFab by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
-
-    BoxWithConstraints {
-        Scaffold(
-            Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-            topBar = {
-                CenterAlignedTopAppBar(
-                    scrollBehavior = scrollBehavior,
-                    title = {
-                        Text(
-                            when(useAlternativeBranding.value) {
-                                false -> stringResource(R.string.app_name)
-                                true -> stringResource(R.string.app_name_alternative)
-                            }
-                        )
-                    },
-                    actions = {
-                        FilledIconButton(
-                            shapes = IconButtonDefaults.shapes(),
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainer
-                            ),
-                            onClick = onSettings
-                        ) {
-                            Icon(
-                                Icons.Rounded.Settings,
-                                contentDescription = stringResource(R.string.route_settings)
-                            )
-                        }
-                    }
-                )
-            },
-            floatingActionButton = {
-                MediumExtendedFloatingActionButton(
-                    modifier = Modifier.padding(
-                        bottom = if(maxWidth <= FloatingMediaPlayerBreakpoint)
-                            LocalFloatingMediaPlayerHeight.current
-                        else
-                            0.dp
-                    ),
-                    expanded = expandedFab,
-                    text = {
-                        Text(stringResource(R.string.common_action_add))
-                    },
-                    icon = {
+    Scaffold(
+        Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        topBar = {
+            TopAppBar(
+                scrollBehavior = scrollBehavior,
+                title = {
+                    Text(
+                        text = when(useAlternativeBranding.value) {
+                            false -> stringResource(R.string.app_name)
+                            true -> stringResource(R.string.app_name_alternative)
+                        },
+                        style = Typography.headlineSmallEmphasized
+                    )
+                },
+                actions = {
+                    FilledIconButton(
+                        shapes = IconButtonDefaults.shapes(),
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                        ),
+                        onClick = onClickAddPodcast
+                    ) {
                         Icon(
                             Icons.Rounded.Add,
-                            contentDescription = stringResource(R.string.common_action_add),
-                            modifier = Modifier.size(FloatingActionButtonDefaults.MediumIconSize),
+                            contentDescription = stringResource(R.string.common_action_add)
                         )
-                    },
-                    onClick = onClickAddPodcast
-                )
-            }
-        ) { inset ->
+                    }
+
+                    Spacer(Modifier.width(4.dp))
+
+                    FilledIconButton(
+                        modifier = Modifier.padding(end = 8.dp),
+                        shapes = IconButtonDefaults.shapes(),
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                        ),
+                        onClick = onSettings
+                    ) {
+                        Icon(
+                            Icons.Rounded.Settings,
+                            contentDescription = stringResource(R.string.route_settings)
+                        )
+                    }
+                }
+            )
+        }
+    ) { inset ->
             Box(
                 Modifier
                     .padding(inset)
@@ -314,22 +305,71 @@ fun HomeRoute(
                                         repeat(count) {
                                             val item = continuePlayingPager[it] ?: return@repeat
 
-                                            PodcastEpisodeListItem(
-                                                bundle = item.toPodcastEpisodeBundle(),
-
-                                                descriptionText = item.episode.podcastTitle,
-
-                                                index = it,
-                                                count = count,
-
-                                                colors = ListItemDefaults.segmentedColors(
-                                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                                                ),
-
-                                                onClick = {
-                                                    onClickEpisode(item.episode)
+                                            if(it == 0) {
+                                                val baseSurface = MaterialTheme.colorScheme.surfaceContainerHigh
+                                                val seedColor = item.episode.imageSeedColor
+                                                val heroGradient = remember(seedColor, baseSurface) {
+                                                    if(seedColor != 0) {
+                                                        Brush.linearGradient(
+                                                            listOf(
+                                                                Color(seedColor).copy(alpha = 0.22f),
+                                                                baseSurface
+                                                            )
+                                                        )
+                                                    } else {
+                                                        Brush.linearGradient(
+                                                            listOf(baseSurface, baseSurface)
+                                                        )
+                                                    }
                                                 }
-                                            )
+
+                                                Surface(
+                                                    shape = RoundedCornerShape(20.dp),
+                                                    color = baseSurface,
+                                                    border = BorderStroke(
+                                                        width = 0.5.dp,
+                                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+                                                    )
+                                                ) {
+                                                    Box(
+                                                        modifier = Modifier.background(heroGradient)
+                                                    ) {
+                                                        PodcastEpisodeListItem(
+                                                            bundle = item.toPodcastEpisodeBundle(),
+
+                                                            descriptionText = item.episode.podcastTitle,
+
+                                                            index = it,
+                                                            count = 1,
+
+                                                            colors = ListItemDefaults.segmentedColors(
+                                                                containerColor = Color.Transparent
+                                                            ),
+
+                                                            onClick = {
+                                                                onClickEpisode(item.episode)
+                                                            }
+                                                        )
+                                                    }
+                                                }
+                                            } else {
+                                                PodcastEpisodeListItem(
+                                                    bundle = item.toPodcastEpisodeBundle(),
+
+                                                    descriptionText = item.episode.podcastTitle,
+
+                                                    index = it,
+                                                    count = count,
+
+                                                    colors = ListItemDefaults.segmentedColors(
+                                                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                                                    ),
+
+                                                    onClick = {
+                                                        onClickEpisode(item.episode)
+                                                    }
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -424,7 +464,6 @@ fun HomeRoute(
                                 FloatingMediaPlayerSpacer()
                             }
                         }
-                    }
                 }
             }
         }
